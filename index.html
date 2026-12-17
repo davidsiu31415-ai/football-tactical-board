@@ -1,28 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-HK">
+<html lang="zh-HK">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>足球戰術影片分析板 | Football Tactics Analyzer</title>
+  <title>足球戰術影片分析板</title>
   <style>
     :root {
-      --bg-page: #0b1120;
-      --bg-panel: #1e293b;
-      --bg-panel-deep: #0f172a;
-      --border: #334155;
-      --border-light: #475569;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --green: #22c55e;
-      --green-dark: #16a34a;
-      --red: #ef4444;
-      --sky: #38bdf8;
-      --amber: #f59e0b;
-      --radius: 12px;
-      --radius-lg: 16px;
+      --bg: #09101d;
+      --panel: #111b2e;
+      --panel-2: #18253e;
+      --border: #263554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 10px;
     }
 
-    *, *::before, *::after {
+    * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
@@ -30,589 +27,442 @@
     html, body {
       margin: 0;
       padding: 0;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
       min-height: 100vh;
       overflow-x: hidden;
-      overscroll-behavior-y: none;
     }
 
-    button, input, select {
-      font-family: inherit;
-      font-size: 14px;
-      color: var(--text-main);
+    body.drawing-mode {
+      overscroll-behavior: none;
     }
 
-    /* 頂部導覽與影片載入列 */
-    .app-header {
-      background: rgba(15, 23, 42, 0.96);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .header-inner {
+    .app {
       max-width: 1280px;
       margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #22c55e, #15803d);
-      color: #052e16;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-size: 16px;
-      font-weight: 700;
-      line-height: 1.2;
-      margin: 0;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: #4ade80;
-      margin: 2px 0 0;
-    }
-
-    .source-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-      justify-content: flex-end;
-      min-width: 260px;
-    }
-
-    .btn-upload {
-      min-height: 42px;
-      padding: 0 14px;
-      border-radius: var(--radius);
-      background: var(--green-dark);
-      color: #ffffff;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      cursor: pointer;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      white-space: nowrap;
-      transition: background 0.15s ease, transform 0.1s ease;
-    }
-
-    .btn-upload:hover { background: var(--green); color: #052e16; }
-    .btn-upload:active { transform: scale(0.97); }
-    .btn-upload input { display: none; }
-
-    .yt-form {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex: 1;
-      min-width: 230px;
-      max-width: 520px;
-      background: var(--bg-panel-deep);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius);
-      padding: 3px 4px 3px 10px;
-    }
-
-    .yt-form:focus-within {
-      border-color: var(--green);
-      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
-    }
-
-    .yt-icon {
-      color: #ef4444;
-      display: flex;
-      flex-shrink: 0;
-    }
-
-    .yt-input {
-      flex: 1;
-      min-width: 0;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #fff;
-      font-size: 14px;
-      min-height: 36px;
-      padding: 0 4px;
-    }
-
-    .yt-input::placeholder { color: #64748b; }
-
-    .btn-load {
-      min-height: 36px;
-      padding: 0 14px;
-      border-radius: 9px;
-      border: none;
-      background: #334155;
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.15s ease, transform 0.1s ease;
-    }
-
-    .btn-load:hover { background: #475569; }
-    .btn-load:active { transform: scale(0.96); }
-
-    /* 主容器 */
-    .app-main {
-      max-width: 1280px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 12px 14px max(24px, env(safe-area-inset-bottom));
+      padding: 10px 12px 24px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    /* 狀態提示橫額（永遠清晰可見，唔會無反應） */
-    .status-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 14px;
+    /* 頂部來源列 */
+    .source-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
-      font-size: 13px;
-      line-height: 1.45;
-      border: 1px solid var(--border);
-      background: var(--bg-panel);
-      color: #e2e8f0;
-    }
-
-    .status-banner.hidden { display: none; }
-    .status-banner.info { background: rgba(30, 41, 59, 0.95); border-color: #475569; color: #e2e8f0; }
-    .status-banner.success { background: rgba(20, 83, 45, 0.45); border-color: rgba(34, 197, 94, 0.6); color: #dcfce7; }
-    .status-banner.warning { background: rgba(120, 53, 15, 0.45); border-color: rgba(245, 158, 11, 0.65); color: #fef3c7; }
-    .status-banner.error { background: rgba(127, 29, 29, 0.5); border-color: rgba(239, 68, 68, 0.7); color: #fee2e2; }
-
-    .status-text { flex: 1; min-width: 200px; }
-
-    .status-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .mini-link-btn {
-      min-height: 30px;
-      padding: 0 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: rgba(15, 23, 42, 0.6);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-    }
-    .mini-link-btn:hover { background: rgba(255, 255, 255, 0.14); }
-
-    /* 畫圖工具列 */
-    .toolbar-panel {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
       padding: 10px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
     }
 
-    .toolbar-group {
+    .brand {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pill-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: var(--bg-panel-deep);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 4px;
-    }
-
-    .btn-mode {
-      min-height: 44px;
-      padding: 0 14px;
-      border-radius: var(--radius);
-      border: 2px solid var(--border-light);
-      background: #334155;
-      color: #f8fafc;
-      font-weight: 700;
-      font-size: 14px;
-      display: inline-flex;
       align-items: center;
       gap: 8px;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      font-weight: 700;
+      font-size: 16px;
+      padding-right: 6px;
+      white-space: nowrap;
     }
 
-    .btn-mode:active { transform: scale(0.97); }
-
-    .btn-mode .dot {
+    .brand-dot {
       width: 10px;
       height: 10px;
-      border-radius: 50%;
-      background: #94a3b8;
-      flex-shrink: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
     }
 
-    .btn-mode.active {
-      background: var(--green);
-      border-color: #86efac;
-      color: #052e16;
-      box-shadow: 0 0 16px rgba(34, 197, 94, 0.45);
+    .file-input {
+      display: none;
     }
 
-    .btn-mode.active .dot {
-      background: #052e16;
-      animation: pulseDot 1.3s infinite;
-    }
-
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
-    }
-
-    .btn-chip {
-      min-height: 40px;
-      padding: 0 11px;
-      border-radius: 9px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: #cbd5e1;
-      font-size: 13px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s ease;
-    }
-
-    .btn-chip:hover { background: #1e293b; color: #fff; }
-    .btn-chip.active { background: var(--green-dark); color: #fff; }
-
-    .btn-pencil {
-      min-height: 44px;
-      padding: 0 12px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border-light);
-      background: var(--bg-panel-deep);
-      color: #cbd5e1;
-      font-size: 13px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
+    .yt-group {
+      display: flex;
+      flex: 1 1 260px;
       gap: 6px;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      min-width: 220px;
     }
 
-    .btn-pencil.active {
-      background: rgba(14, 165, 233, 0.2);
-      border-color: var(--sky);
-      color: #bae6fd;
-    }
-
-    .badge-state {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: #334155;
-      color: #94a3b8;
-    }
-
-    .btn-pencil.active .badge-state {
-      background: var(--sky);
-      color: #082f49;
-    }
-
-    .color-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      cursor: pointer;
-      transition: transform 0.12s ease;
-      padding: 0;
-    }
-
-    .color-btn:active { transform: scale(0.88); }
-    .color-btn.active {
-      border-color: #ffffff;
-      box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px #ffffff;
-      transform: scale(1.06);
-    }
-
-    .btn-action {
-      min-height: 40px;
+    .yt-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1322;
+      color: var(--text);
       padding: 0 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border-light);
-      background: #334155;
-      color: #f8fafc;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .yt-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
       cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
       white-space: nowrap;
-      transition: all 0.12s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
     }
 
-    .btn-action:hover:not(:disabled) { background: #475569; }
-    .btn-action:active:not(:disabled) { transform: scale(0.96); }
-    .btn-action:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn:hover {
+      background: #223456;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #052e16;
+    }
+
+    .btn-primary:hover {
+      background: #34d399;
+      border-color: #34d399;
+    }
 
     .btn-danger {
-      background: rgba(239, 68, 68, 0.16);
+      background: rgba(239, 68, 68, 0.14);
       border-color: rgba(239, 68, 68, 0.45);
       color: #fca5a5;
     }
-    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.28); color: #fecaca; }
 
-    /* 16:9 影片 + 透明畫布舞台 */
-    .stage-wrap {
-      width: 100%;
-      display: flex;
-      justify-content: center;
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.28);
     }
 
-    .video-stage {
+    .btn-active {
+      background: #0ea5e9;
+      border-color: #38bdf8;
+      color: #082f49;
+    }
+
+    .btn-active:hover {
+      background: #38bdf8;
+    }
+
+    .btn-draw-toggle {
+      min-width: 196px;
+      font-size: 14px;
+    }
+
+    body.drawing-mode .btn-draw-toggle {
+      background: var(--accent);
+      border-color: #6ee7b7;
+      color: #052e16;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+    }
+
+    .btn-pencil-on {
+      background: #7c3aed;
+      border-color: #a78bfa;
+      color: #ffffff;
+    }
+
+    .btn-pencil-on:hover {
+      background: #6d28d9;
+    }
+
+    .status-bar {
+      font-size: 13px;
+      color: var(--muted);
+      background: rgba(17, 27, 46, 0.75);
+      border: 1px solid rgba(38, 53, 84, 0.75);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: none;
+      line-height: 1.45;
+    }
+
+    .status-bar.show {
+      display: block;
+    }
+
+    .status-bar.warn {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .status-bar.err {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .status-bar.ok {
+      color: #a7f3d0;
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    /* 繪圖工具列 */
+    .toolbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 26px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .color-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .color-btn.selected {
+      transform: scale(1.14);
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .size-btn {
+      height: 36px;
+      min-width: 42px;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+
+    /* 影片舞台 */
+    .stage-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      min-height: 220px;
-      max-height: 70vh;
-      background: #020617;
-      border-radius: var(--radius-lg);
+      background: #050a14;
+      border-radius: 12px;
       overflow: hidden;
       border: 2px solid var(--border);
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
-    .video-stage.draw-active {
-      border-color: var(--green);
-      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.35), 0 0 30px rgba(34, 197, 94, 0.25);
+    body.drawing-mode .stage-wrap {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.5), 0 0 24px rgba(16, 185, 129, 0.28);
     }
 
-    .stage-layer {
+    .empty-state {
       position: absolute;
       inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    .hidden { display: none !important; }
-
-    /* 空白狀態：簡約足球場 */
-    .empty-state {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       padding: 20px;
-      background: radial-gradient(circle at center, #0f261e 0%, #071019 100%);
-      z-index: 5;
+      color: var(--muted);
+      gap: 10px;
+      z-index: 1;
+      background:
+        radial-gradient(circle at center, rgba(16, 185, 129, 0.10), transparent 65%),
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
     }
 
-    .empty-pitch-svg {
+    .empty-state.hidden {
+      display: none;
+    }
+
+    .empty-title {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .empty-sub {
+      font-size: 14px;
+      max-width: 520px;
+      line-height: 1.55;
+    }
+
+    #local-video {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      opacity: 0.22;
-      pointer-events: none;
-    }
-
-    .empty-content {
-      position: relative;
+      object-fit: contain;
+      background: #000000;
+      display: none;
       z-index: 2;
-      max-width: 480px;
-      pointer-events: none;
     }
 
-    .empty-content h2 {
-      margin: 0 0 8px;
-      font-size: clamp(18px, 3vw, 24px);
-      font-weight: 700;
-      color: #ffffff;
+    #local-video.active {
+      display: block;
     }
 
-    .empty-content p {
-      margin: 0;
-      font-size: clamp(13px, 1.8vw, 15px);
-      color: #cbd5e1;
-      line-height: 1.55;
-    }
-
-    .empty-tip {
-      display: inline-block;
-      margin-top: 12px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.16);
-      border: 1px solid rgba(34, 197, 94, 0.45);
-      color: #86efac;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    /* 本地影片播放器 */
-    #local-video {
+    #yt-mount {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: contain;
-      background: #000;
+      display: none;
+      background: #000000;
+      z-index: 2;
     }
 
-    /* YouTube iframe 容器 */
-    #youtube-layer {
-      background: #000;
-      z-index: 10;
+    #yt-mount.active {
+      display: block;
     }
 
-    #youtube-layer iframe {
+    #yt-mount iframe {
       width: 100%;
       height: 100%;
       border: 0;
       display: block;
     }
 
-    /* 透明戰術畫布 */
+    /* 透明點擊區域（本地片播/停用，不顯示任何中央圓圈三角形Logo） */
+    #stage-click-catcher {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: none;
+      cursor: pointer;
+    }
+
+    #stage-click-catcher.active {
+      display: block;
+    }
+
+    body.drawing-mode #stage-click-catcher {
+      display: none !important;
+    }
+
+    /* 畫圖畫布 */
     #draw-canvas {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 20;
+      z-index: 10;
       pointer-events: none;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
+      touch-action: auto;
+      display: block;
     }
 
-    #draw-canvas.interactive {
+    body.drawing-mode #draw-canvas {
       pointer-events: auto;
+      touch-action: none;
       cursor: crosshair;
     }
 
-    /* 畫圖模式左上角浮動提示 */
-    .draw-badge {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      z-index: 25;
-      pointer-events: none;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.94);
-      color: #052e16;
-      font-size: 12px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-    }
-
-    /* 底部播放控制列 */
-    .playback-panel {
-      background: var(--bg-panel);
+    /* 底部播放控制列與進度條（畫圖模式時完全隱藏） */
+    .playback-bar {
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 10px 14px;
+      border-radius: var(--radius);
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
-    .timeline-row {
+    body.drawing-mode .playback-bar {
+      display: none !important;
+    }
+
+    .progress-row {
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
     .time-label {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 13px;
-      color: #cbd5e1;
-      min-width: 48px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-width: 96px;
+      text-align: right;
+      white-space: nowrap;
     }
 
-    .time-label.right { text-align: right; color: #4ade80; font-weight: 700; }
-
-    input[type="range"].timeline-slider {
+    #seek-slider {
       flex: 1;
       -webkit-appearance: none;
       appearance: none;
       height: 8px;
       border-radius: 999px;
-      background: #334155;
+      background: #223250;
       outline: none;
       cursor: pointer;
     }
 
-    input[type="range"].timeline-slider::-webkit-slider-thumb {
+    #seek-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      background: var(--green);
-      border: 2px solid #fff;
-      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+      background: var(--accent);
+      border: 2px solid #ffffff;
+      cursor: pointer;
     }
 
-    .playback-controls {
+    #seek-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #ffffff;
+      cursor: pointer;
+    }
+
+    .controls-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -620,1327 +470,1126 @@
       gap: 8px;
     }
 
-    .btn-play-main {
-      min-height: 44px;
-      min-width: 96px;
-      padding: 0 18px;
-      border-radius: var(--radius);
-      border: none;
-      background: var(--green);
-      color: #052e16;
-      font-weight: 800;
-      font-size: 14px;
-      display: inline-flex;
+    .controls-left, .controls-right {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      justify-content: center;
       gap: 6px;
-      cursor: pointer;
     }
 
-    .btn-play-main:hover { background: #4ade80; }
-    .btn-play-main:active { transform: scale(0.97); }
-
-    .speed-select {
-      min-height: 40px;
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border-light);
-      background: var(--bg-panel-deep);
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* 底部操作提示條 */
-    .quick-guide {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 14px;
-      border-radius: var(--radius);
-      background: rgba(15, 23, 42, 0.75);
+    select.speed-select {
+      height: 40px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 12px;
-      line-height: 1.5;
-    }
-
-    /* 浮動提示 Toast */
-    .toast-wrap {
-      position: fixed;
-      top: 76px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 90;
-      pointer-events: none;
-      width: min(92vw, 440px);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .toast-item {
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 13px;
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 14px;
       font-weight: 600;
-      background: rgba(15, 23, 42, 0.96);
-      border: 1px solid var(--border-light);
-      color: #fff;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-      text-align: center;
+      cursor: pointer;
     }
 
-    .toast-item.success { border-color: var(--green); color: #bbf7d0; }
-    .toast-item.warning { border-color: var(--amber); color: #fde68a; }
-    .toast-item.error { border-color: var(--red); color: #fecaca; }
+    .hint-line {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      padding-top: 2px;
+    }
 
-    /* 手機 / iPad 直向微調 */
     @media (max-width: 720px) {
-      .source-controls { justify-content: stretch; }
-      .yt-form { max-width: none; }
-      .toolbar-panel { padding: 8px; }
-      .btn-chip span.label-text { font-size: 12px; }
+      .divider {
+        display: none;
+      }
+      .btn {
+        height: 38px;
+        padding: 0 10px;
+        font-size: 13px;
+      }
+      .btn-draw-toggle {
+        min-width: 0;
+        flex: 1 1 100%;
+      }
     }
   </style>
 </head>
 <body>
-
-  <!-- 頂部導覽列與影片來源 -->
-  <header class="app-header">
-    <div class="header-inner">
+  <div class="app">
+    <!-- 頂部：載入影片 -->
+    <header class="source-bar">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-            <line x1="12" y1="4" x2="12" y2="20"></line>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-        </div>
-        <div>
-          <h1 class="brand-title">足球戰術影片分析板</h1>
-          <p class="brand-sub">支援 iPad + Apple Pencil 直接畫上影片</p>
-        </div>
+        <span class="brand-dot"></span>
+        <span>足球戰術影片分析板</span>
       </div>
 
-      <div class="source-controls">
-        <!-- 上載本地影片 -->
-        <label class="btn-upload" title="直接喺 iPad 或電腦揀比賽影片，唔會上傳上網">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
-          <span>上載影片</span>
-          <input type="file" id="local-video-input" accept="video/*" />
-        </label>
+      <label class="btn" for="video-file-input">📁 上載本地影片</label>
+      <input class="file-input" type="file" id="video-file-input" accept="video/*" />
 
-        <!-- YouTube 連結輸入 -->
-        <form class="yt-form" id="yt-form" autocomplete="off">
-          <span class="yt-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/>
-            </svg>
-          </span>
-          <input
-            type="text"
-            id="yt-url-input"
-            class="yt-input"
-            inputmode="url"
-            placeholder="貼上 YouTube 連結並撳「載入」..."
-            aria-label="YouTube 連結"
-          />
-          <button type="submit" id="btn-load-yt" class="btn-load">載入</button>
-        </form>
+      <div class="yt-group">
+        <input
+          type="text"
+          id="yt-url-input"
+          class="yt-input"
+          placeholder="貼上 YouTube 連結（youtu.be / watch / shorts）"
+          autocomplete="off"
+        />
+        <button type="button" class="btn btn-primary" id="yt-load-btn">載入</button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- 浮動 Toast 訊息 -->
-  <div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
+    <div id="status-bar" class="status-bar"></div>
 
-  <!-- 主工作區 -->
-  <main class="app-main">
+    <!-- 繪圖工具列 -->
+    <section class="toolbar" aria-label="戰術畫圖工具">
+      <button type="button" class="btn btn-draw-toggle" id="draw-mode-btn">
+        畫圖模式：關（點此開始畫嘢）
+      </button>
 
-    <!-- 1. 環境警告橫額（如直接雙擊本機 file:// 開啟時提示） -->
-    <div id="env-warning-banner" class="status-banner warning hidden" role="status">
-      <div class="status-text" id="env-warning-text"></div>
-    </div>
+      <div class="divider"></div>
 
-    <!-- 2. 影片載入狀態橫額（每次撳載入都必有清晰回應） -->
-    <div id="status-banner" class="status-banner info" role="status">
-      <div class="status-text" id="status-text">
-        貼上 YouTube 連結並撳「載入」，或者撳「上載影片」揀比賽片；你亦可以先開「畫圖模式」喺球場上試畫。
-      </div>
-      <div class="status-actions" id="status-actions"></div>
-    </div>
-
-    <!-- 3. 戰術畫圖工具列 -->
-    <section class="toolbar-panel" aria-label="戰術畫圖工具列">
-      <div class="toolbar-group">
-        <button type="button" id="btn-draw-mode" class="btn-mode">
-          <span class="dot"></span>
-          <span id="draw-mode-label">畫圖模式：關（可操作影片）</span>
-        </button>
-
-        <button type="button" id="btn-palm-reject" class="btn-pencil" title="開啟後只會接受 Apple Pencil 畫圖，手掌放喺螢幕唔會誤觸">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
-            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
-          </svg>
-          <span>防誤觸（只限 Apple Pencil）</span>
-          <span id="palm-badge" class="badge-state">關</span>
-        </button>
+      <div class="tool-group" id="tool-buttons">
+        <button type="button" class="btn btn-active" data-tool="pen">畫筆</button>
+        <button type="button" class="btn" data-tool="arrow">箭嘴</button>
+        <button type="button" class="btn" data-tool="dashed">虛線箭嘴</button>
+        <button type="button" class="btn" data-tool="circle">圓圈</button>
+        <button type="button" class="btn" data-tool="rect">方框</button>
       </div>
 
-      <!-- 畫筆工具 -->
-      <div class="pill-group" role="group" aria-label="繪圖工具">
-        <button type="button" class="btn-chip active" data-tool="pen">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-          </svg>
-          <span class="label-text">自由畫筆</span>
-        </button>
-        <button type="button" class="btn-chip" data-tool="arrow">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="19" x2="19" y2="5"></line><polyline points="10 5 19 5 19 14"></polyline>
-          </svg>
-          <span class="label-text">箭咀</span>
-        </button>
-        <button type="button" class="btn-chip" data-tool="dashed-arrow">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="4" y1="19" x2="18" y2="5" stroke-dasharray="3 4"></line><polyline points="10 5 19 5 19 14"></polyline>
-          </svg>
-          <span class="label-text">虛線箭咀</span>
-        </button>
-        <button type="button" class="btn-chip" data-tool="line">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-            <line x1="4" y1="20" x2="20" y2="4"></line>
-          </svg>
-          <span class="label-text">直線</span>
-        </button>
-        <button type="button" class="btn-chip" data-tool="circle">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <circle cx="12" cy="12" r="8"></circle>
-          </svg>
-          <span class="label-text">圓圈</span>
-        </button>
+      <div class="divider"></div>
+
+      <div class="tool-group" id="color-buttons" aria-label="顏色">
+        <button type="button" class="color-btn selected" data-color="#facc15" style="background:#facc15" title="黃色"></button>
+        <button type="button" class="color-btn" data-color="#ef4444" style="background:#ef4444" title="紅色"></button>
+        <button type="button" class="color-btn" data-color="#38bdf8" style="background:#38bdf8" title="藍色"></button>
+        <button type="button" class="color-btn" data-color="#ffffff" style="background:#ffffff" title="白色"></button>
+        <button type="button" class="color-btn" data-color="#22c55e" style="background:#22c55e" title="綠色"></button>
+        <button type="button" class="color-btn" data-color="#fb923c" style="background:#fb923c" title="橙色"></button>
+        <button type="button" class="color-btn" data-color="#111827" style="background:#111827" title="黑色"></button>
       </div>
 
-      <!-- 顏色、粗幼、操作按鈕 -->
-      <div class="toolbar-group">
-        <div class="pill-group" role="group" aria-label="筆跡顏色" style="padding: 5px 8px; gap: 6px;">
-          <button type="button" class="color-btn active" data-color="#facc15" style="background:#facc15;" title="鮮黃"></button>
-          <button type="button" class="color-btn" data-color="#ef4444" style="background:#ef4444;" title="紅色"></button>
-          <button type="button" class="color-btn" data-color="#38bdf8" style="background:#38bdf8;" title="藍色"></button>
-          <button type="button" class="color-btn" data-color="#4ade80" style="background:#4ade80;" title="螢光綠"></button>
-          <button type="button" class="color-btn" data-color="#fb923c" style="background:#fb923c;" title="橙色"></button>
-          <button type="button" class="color-btn" data-color="#ffffff" style="background:#ffffff;" title="白色"></button>
-        </div>
+      <div class="divider"></div>
 
-        <div class="pill-group" role="group" aria-label="筆跡粗幼">
-          <button type="button" class="btn-chip width-btn" data-width="0.0032">幼</button>
-          <button type="button" class="btn-chip width-btn active" data-width="0.0056">中</button>
-          <button type="button" class="btn-chip width-btn" data-width="0.0096">粗</button>
-        </div>
+      <div class="tool-group" id="size-buttons" aria-label="粗幼">
+        <button type="button" class="btn size-btn" data-size="3.5">幼</button>
+        <button type="button" class="btn size-btn btn-active" data-size="6">中</button>
+        <button type="button" class="btn size-btn" data-size="10">粗</button>
+      </div>
 
-        <button type="button" id="btn-undo" class="btn-action" disabled>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
-          </svg>
-          <span>返回上一步</span>
-        </button>
+      <div class="divider"></div>
 
-        <button type="button" id="btn-clear" class="btn-action btn-danger" disabled>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-          </svg>
-          <span>清除所有筆跡</span>
-        </button>
-
-        <button type="button" id="btn-save" class="btn-action" title="將本地影片當前畫面連同筆跡儲存成 PNG 圖片">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle>
-          </svg>
-          <span>儲存畫面</span>
-        </button>
+      <div class="tool-group">
+        <button type="button" class="btn" id="pencil-only-btn">防誤觸：關</button>
+        <button type="button" class="btn" id="undo-btn" disabled>↩ 上一步</button>
+        <button type="button" class="btn" id="redo-btn" disabled>↪ 重做</button>
+        <button type="button" class="btn btn-danger" id="clear-btn">清除全部</button>
       </div>
     </section>
 
-    <!-- 4. 16:9 影片播放與透明畫布舞台 -->
-    <div class="stage-wrap">
-      <section id="video-stage" class="video-stage">
-
-        <!-- 空白預設狀態 -->
-        <div id="empty-state" class="stage-layer empty-state">
-          <svg class="empty-pitch-svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <rect x="30" y="25" width="740" height="400" fill="none" stroke="#22c55e" stroke-width="3"/>
-            <line x1="400" y1="25" x2="400" y2="425" stroke="#22c55e" stroke-width="3"/>
-            <circle cx="400" cy="225" r="65" fill="none" stroke="#22c55e" stroke-width="3"/>
-            <circle cx="400" cy="225" r="5" fill="#22c55e"/>
-            <rect x="30" y="125" width="115" height="200" fill="none" stroke="#22c55e" stroke-width="3"/>
-            <rect x="655" y="125" width="115" height="200" fill="none" stroke="#22c55e" stroke-width="3"/>
-            <rect x="30" y="175" width="42" height="100" fill="none" stroke="#22c55e" stroke-width="3"/>
-            <rect x="728" y="175" width="42" height="100" fill="none" stroke="#22c55e" stroke-width="3"/>
-          </svg>
-          <div class="empty-content">
-            <h2>貼上 YouTube 連結或上載比賽影片開始分析</h2>
-            <p>支援直接喺影片暫停畫面用 Apple Pencil 畫箭咀、虛線走位同圓圈標記，亦支援 0.25x～2x 播放速度。</p>
-            <span class="empty-tip">小提示：未載入影片前都可以先撳「畫圖模式」喺呢個球場上面試畫！</span>
-          </div>
+    <!-- 16:9 影片 + 疊加畫布舞台 -->
+    <main class="stage-wrap" id="stage-wrap">
+      <div class="empty-state" id="empty-state">
+        <div class="empty-title">請先上載比賽影片或貼上 YouTube 連結</div>
+        <div class="empty-sub">
+          支援 iPad + Apple Pencil 直接喺比賽畫面畫傳球箭嘴、虛線走位同球員圈記。開啟「畫圖模式」後會自動暫停影片，並隱藏中央暫停圖示同底部進度條。
         </div>
-
-        <!-- 本地 HTML5 影片層 -->
-        <div id="local-video-layer" class="stage-layer hidden" style="z-index: 10;">
-          <video id="local-video" playsinline webkit-playsinline controls preload="metadata"></video>
-        </div>
-
-        <!-- YouTube 嵌入播放器層（直接建立 iframe，唔再死等 API） -->
-        <div id="youtube-layer" class="stage-layer hidden"></div>
-
-        <!-- 透明畫布層（永遠覆蓋喺成條影片畫面正上方） -->
-        <canvas id="draw-canvas" aria-label="戰術繪圖畫布"></canvas>
-
-        <!-- 畫圖模式進行中提示標籤 -->
-        <div id="draw-badge" class="draw-badge hidden">
-          <span>畫圖中</span>
-        </div>
-      </section>
-    </div>
-
-    <!-- 5. 統一播放控制列 -->
-    <section class="playback-panel" aria-label="影片播放控制">
-      <div class="timeline-row">
-        <span id="time-current" class="time-label right">00:00</span>
-        <input type="range" id="timeline-slider" class="timeline-slider" min="0" max="100" value="0" step="0.1" disabled />
-        <span id="time-duration" class="time-label">00:00</span>
       </div>
 
-      <div class="playback-controls">
-        <div class="toolbar-group">
-          <button type="button" class="btn-action" data-seek="-5">-5秒</button>
-          <button type="button" class="btn-action" data-seek="-1">-1秒</button>
+      <video id="local-video" playsinline webkit-playsinline preload="metadata"></video>
+      <div id="yt-mount"></div>
+      <div id="stage-click-catcher" title="點擊播放／暫停"></div>
+      <canvas id="draw-canvas"></canvas>
+    </main>
 
-          <button type="button" id="btn-play-pause" class="btn-play-main">
-            <svg id="icon-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <svg id="icon-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="hidden"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-            <span id="play-label">播放</span>
-          </button>
+    <!-- 底部播放控制列與進度條（畫圖模式開啟時自動隱藏） -->
+    <section class="playback-bar" id="playback-bar">
+      <div class="progress-row">
+        <input type="range" id="seek-slider" min="0" max="1000" value="0" aria-label="播放進度條" />
+        <span class="time-label" id="time-label">00:00 / 00:00</span>
+      </div>
 
-          <button type="button" class="btn-action" data-seek="1">+1秒</button>
-          <button type="button" class="btn-action" data-seek="5">+5秒</button>
+      <div class="controls-row">
+        <div class="controls-left">
+          <button type="button" class="btn" id="play-pause-btn">▶ 播放</button>
+          <button type="button" class="btn" id="back-5-btn">-5秒</button>
+          <button type="button" class="btn" id="back-1-btn">-1秒</button>
+          <button type="button" class="btn" id="fwd-1-btn">+1秒</button>
+          <button type="button" class="btn" id="fwd-5-btn">+5秒</button>
         </div>
 
-        <div class="toolbar-group">
-          <label style="font-size:12px; color:#94a3b8; font-weight:600;" for="speed-select">速度</label>
-          <select id="speed-select" class="speed-select">
+        <div class="controls-right">
+          <select id="speed-select" class="speed-select" aria-label="播放速度">
             <option value="0.25">0.25x</option>
             <option value="0.5">0.5x</option>
             <option value="0.75">0.75x</option>
-            <option value="1" selected>1x</option>
+            <option value="1" selected>1.0x</option>
             <option value="1.25">1.25x</option>
             <option value="1.5">1.5x</option>
-            <option value="2">2x</option>
+            <option value="2">2.0x</option>
           </select>
-
-          <button type="button" id="btn-mute" class="btn-action" title="靜音 / 取消靜音">
-            <span id="mute-label">靜音</span>
-          </button>
+          <button type="button" class="btn" id="mute-btn">🔊 有聲</button>
+          <button type="button" class="btn" id="yt-controls-btn" style="display:none;">YT原生條：關</button>
+          <button type="button" class="btn" id="snapshot-btn" style="display:none;">📷 儲存截圖</button>
         </div>
       </div>
     </section>
 
-    <!-- 6. 三步教學提示 -->
-    <footer class="quick-guide">
-      <div>① 貼 YouTube 連結並撳載入 → ② 播到想分析嘅畫面撳暫停 → ③ 撳「畫圖模式：開」用 Apple Pencil 直接畫上影片畫面</div>
-      <div>想播放／暫停 YouTube 影片？先撳「畫圖模式」關閉就操作到。</div>
-    </footer>
-
-  </main>
+    <div class="hint-line">
+      操作貼士：按「畫圖模式：開」會自動暫停並收起進度條；畫完按「畫圖模式：關」就可以繼續播片同拉進度條。iPad 使用者建議開啟「防誤觸」以免手掌誤畫。
+    </div>
+  </div>
 
   <script>
     (function () {
       'use strict';
 
-      /* =======================================================================
-         1. 系統狀態
-         ======================================================================= */
-      const state = {
-        sourceType: null,       // null | 'local' | 'youtube'
-        localObjectUrl: null,
-        ytVideoId: null,
-        ytStartSec: 0,
-        ytUseNoCookie: false,
-        ytPlayer: null,
-        ytApiStatus: 'idle',    // 'idle' | 'loading' | 'ready' | 'failed'
-        ytTimer: null,
-        ytDuration: 0,
-        isSeeking: false,
-        playbackRate: 1,
-        isMuted: false,
+      // DOM 元素
+      const videoFileInput = document.getElementById('video-file-input');
+      const ytUrlInput = document.getElementById('yt-url-input');
+      const ytLoadBtn = document.getElementById('yt-load-btn');
+      const statusBar = document.getElementById('status-bar');
 
-        // 繪圖狀態
-        drawMode: false,
-        palmReject: false,
-        tool: 'pen',            // 'pen' | 'arrow' | 'dashed-arrow' | 'line' | 'circle'
-        color: '#facc15',
-        widthRatio: 0.0056,     // 相對於畫布闊度，確保不同螢幕粗幼比例一致
-        isDrawing: false,
-        activePointerId: null,
-        history: [],            // 每筆為一個形狀物件，座標全部為 0.0 ~ 1.0 正規化
-        lastClearedBackup: null,// 誤撳「清除所有筆跡」後可用返回上一步救返
-        currentStroke: null
-      };
+      const drawModeBtn = document.getElementById('draw-mode-btn');
+      const toolButtons = document.querySelectorAll('#tool-buttons [data-tool]');
+      const colorButtons = document.querySelectorAll('#color-buttons [data-color]');
+      const sizeButtons = document.querySelectorAll('#size-buttons [data-size]');
+      const pencilOnlyBtn = document.getElementById('pencil-only-btn');
+      const undoBtn = document.getElementById('undo-btn');
+      const redoBtn = document.getElementById('redo-btn');
+      const clearBtn = document.getElementById('clear-btn');
 
-      /* =======================================================================
-         2. DOM 元素
-         ======================================================================= */
-      const el = {
-        envWarningBanner: document.getElementById('env-warning-banner'),
-        envWarningText: document.getElementById('env-warning-text'),
-        statusBanner: document.getElementById('status-banner'),
-        statusText: document.getElementById('status-text'),
-        statusActions: document.getElementById('status-actions'),
-        toastWrap: document.getElementById('toast-wrap'),
+      const stageWrap = document.getElementById('stage-wrap');
+      const emptyState = document.getElementById('empty-state');
+      const localVideo = document.getElementById('local-video');
+      const ytMount = document.getElementById('yt-mount');
+      const stageClickCatcher = document.getElementById('stage-click-catcher');
+      const canvas = document.getElementById('draw-canvas');
+      const ctx = canvas.getContext('2d');
 
-        ytForm: document.getElementById('yt-form'),
-        ytUrlInput: document.getElementById('yt-url-input'),
-        localVideoInput: document.getElementById('local-video-input'),
+      const seekSlider = document.getElementById('seek-slider');
+      const timeLabel = document.getElementById('time-label');
+      const playPauseBtn = document.getElementById('play-pause-btn');
+      const back5Btn = document.getElementById('back-5-btn');
+      const back1Btn = document.getElementById('back-1-btn');
+      const fwd1Btn = document.getElementById('fwd-1-btn');
+      const fwd5Btn = document.getElementById('fwd-5-btn');
+      const speedSelect = document.getElementById('speed-select');
+      const muteBtn = document.getElementById('mute-btn');
+      const ytControlsBtn = document.getElementById('yt-controls-btn');
+      const snapshotBtn = document.getElementById('snapshot-btn');
 
-        videoStage: document.getElementById('video-stage'),
-        emptyState: document.getElementById('empty-state'),
-        localVideoLayer: document.getElementById('local-video-layer'),
-        localVideo: document.getElementById('local-video'),
-        youtubeLayer: document.getElementById('youtube-layer'),
-        canvas: document.getElementById('draw-canvas'),
-        drawBadge: document.getElementById('draw-badge'),
+      // 狀態
+      let sourceType = 'none'; // 'none' | 'local' | 'youtube'
+      let localObjectUrl = null;
 
-        btnDrawMode: document.getElementById('btn-draw-mode'),
-        drawModeLabel: document.getElementById('draw-mode-label'),
-        btnPalmReject: document.getElementById('btn-palm-reject'),
-        palmBadge: document.getElementById('palm-badge'),
-        btnUndo: document.getElementById('btn-undo'),
-        btnClear: document.getElementById('btn-clear'),
-        btnSave: document.getElementById('btn-save'),
+      let ytVideoId = '';
+      let ytPlayer = null;
+      let ytReady = false;
+      let ytApiScriptLoaded = false;
+      let ytPendingAttach = false;
+      let ytShowNativeControls = false;
+      let ytPollTimer = null;
+      let isSeekingSlider = false;
 
-        timelineSlider: document.getElementById('timeline-slider'),
-        timeCurrent: document.getElementById('time-current'),
-        timeDuration: document.getElementById('time-duration'),
-        btnPlayPause: document.getElementById('btn-play-pause'),
-        iconPlay: document.getElementById('icon-play'),
-        iconPause: document.getElementById('icon-pause'),
-        playLabel: document.getElementById('play-label'),
-        speedSelect: document.getElementById('speed-select'),
-        btnMute: document.getElementById('btn-mute'),
-        muteLabel: document.getElementById('mute-label')
-      };
+      let drawMode = false;
+      let currentTool = 'pen';
+      let currentColor = '#facc15';
+      let currentSize = 6;
+      let pencilOnly = false;
 
-      const ctx = el.canvas.getContext('2d');
-      let ytApiLoadPromise = null;
-      let ytAttachTimeout = null;
+      let strokes = [];
+      let undoStack = [];
+      let redoStack = [];
+      let activeStroke = null;
+      let activePointerId = null;
+      let renderScheduled = false;
 
-      /* =======================================================================
-         3. 提示工具 (Toast & Status Banner)
-         ======================================================================= */
-      function showToast(msg, type = 'info', duration = 3000) {
-        const div = document.createElement('div');
-        div.className = `toast-item ${type}`;
-        div.textContent = msg;
-        el.toastWrap.appendChild(div);
-        setTimeout(() => {
-          div.style.transition = 'opacity 0.25s ease';
-          div.style.opacity = '0';
-          setTimeout(() => div.remove(), 260);
-        }, duration);
-      }
+      let canvasCssW = 1;
+      let canvasCssH = 1;
 
-      function setStatus(msg, type = 'info', actions = []) {
-        el.statusBanner.className = `status-banner ${type}`;
-        el.statusText.textContent = msg;
-        el.statusActions.innerHTML = '';
-
-        actions.forEach((act) => {
-          if (act.href) {
-            const a = document.createElement('a');
-            a.className = 'mini-link-btn';
-            a.href = act.href;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            a.textContent = act.label;
-            el.statusActions.appendChild(a);
-          } else if (typeof act.onClick === 'function') {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'mini-link-btn';
-            b.textContent = act.label;
-            b.addEventListener('click', act.onClick);
-            el.statusActions.appendChild(b);
-          }
-        });
+      // 提示訊息
+      function setStatus(msg, level) {
+        if (!msg) {
+          statusBar.textContent = '';
+          statusBar.className = 'status-bar';
+          return;
+        }
+        statusBar.textContent = msg;
+        statusBar.className = 'status-bar show ' + (level || '');
       }
 
       function formatTime(sec) {
-        if (!Number.isFinite(sec) || sec < 0) return '00:00';
+        if (!isFinite(sec) || sec < 0) sec = 0;
         const total = Math.floor(sec);
         const h = Math.floor(total / 3600);
         const m = Math.floor((total % 3600) / 60);
         const s = total % 60;
-        if (h > 0) {
-          return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
-        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        return h > 0 ? h + ':' + pad(m) + ':' + pad(s) : pad(m) + ':' + pad(s);
       }
 
-      function updatePlayUI(playing) {
-        el.iconPlay.classList.toggle('hidden', playing);
-        el.iconPause.classList.toggle('hidden', !playing);
-        el.playLabel.textContent = playing ? '暫停' : '播放';
-      }
-
-      function updateUndoClearButtons() {
-        const hasHistory = state.history.length > 0;
-        const canUndo = hasHistory || Boolean(state.lastClearedBackup && state.lastClearedBackup.length);
-        el.btnUndo.disabled = !canUndo;
-        el.btnClear.disabled = !hasHistory;
-      }
-
-      /* =======================================================================
-         4. 環境檢查 (file:// 本機開啟 / 預覽沙盒提示)
-         ======================================================================= */
-      function checkEnvironment() {
-        const isFileProtocol = window.location.protocol === 'file:';
-        let inIframe = false;
-        try {
-          inIframe = window.self !== window.top;
-        } catch (e) {
-          inIframe = true;
-        }
-
-        if (isFileProtocol) {
-          el.envWarningText.textContent =
-            '偵測到你係直接雙擊本機 index.html（file://）開啟。YouTube 常見 Error 153 或黑畫面；建議將此檔案上載到 GitHub Pages（https:// 網址）使用，或先用「上載影片」功能離線分析。';
-          el.envWarningBanner.classList.remove('hidden');
-        } else if (inIframe) {
-          el.envWarningText.textContent =
-            '你目前喺預覽視窗入面操作，部分瀏覽器會限制預覽框播放 YouTube 影片。如無法播放，請將 index.html 上載到 GitHub Pages 用獨立網址開啟。';
-          el.envWarningBanner.classList.remove('hidden');
-        }
-      }
-
-      /* =======================================================================
-         5. YouTube 連結解析 (支援所有常見格式 + 時間戳)
-         ======================================================================= */
-      function parseStartSeconds(rawTime) {
-        if (!rawTime) return 0;
-        const str = String(rawTime).trim().toLowerCase();
-        if (/^\d+$/.test(str)) return parseInt(str, 10);
-
-        let total = 0;
-        const hMatch = str.match(/(\d+)h/);
-        const mMatch = str.match(/(\d+)m/);
-        const sMatch = str.match(/(\d+)s/);
-        if (hMatch) total += parseInt(hMatch[1], 10) * 3600;
-        if (mMatch) total += parseInt(mMatch[1], 10) * 60;
-        if (sMatch) total += parseInt(sMatch[1], 10);
-        return total;
-      }
-
-      function parseYouTubeInput(rawInput) {
-        if (!rawInput || typeof rawInput !== 'string') return null;
-        const cleaned = rawInput.trim();
-        if (!cleaned) return null;
-
-        // 1. 直接輸入 11 位 video ID
-        if (/^[a-zA-Z0-9_-]{11}$/.test(cleaned)) {
-          return { videoId: cleaned, startSeconds: 0 };
-        }
-
-        // 2. 從文字中抽出網址（方便用家連同其他文字一齊貼上）
-        const urlCandidateMatch = cleaned.match(/https?:\/\/[^\s"'<>]+/i);
-        const urlCandidate = urlCandidateMatch ? urlCandidateMatch[0] : cleaned;
-
-        let videoId = null;
-        let startSeconds = 0;
-
-        // 3. 用 URL 物件精準解析
-        try {
-          const withProto = /^https?:\/\//i.test(urlCandidate) ? urlCandidate : `https://${urlCandidate}`;
-          const u = new URL(withProto);
-          const host = u.hostname.replace(/^(www\.|m\.)/i, '').toLowerCase();
-          const parts = u.pathname.split('/').filter(Boolean);
-
-          if (host === 'youtu.be' && parts[0]) {
-            videoId = parts[0];
-          } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-            if (u.searchParams.get('v')) {
-              videoId = u.searchParams.get('v');
-            } else if (parts.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(parts[0])) {
-              videoId = parts[1];
-            }
-          }
-
-          startSeconds = parseStartSeconds(u.searchParams.get('t') || u.searchParams.get('start'));
-        } catch (e) {
-          // 忽略，繼續用後備 Regex
-        }
-
-        // 4. 後備 Regex
-        if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-          const regexList = [
-            /(?:youtube\.com|youtube-nocookie\.com)\/(?:watch\?.*?v=|embed\/|shorts\/|live\/|v\/)([a-zA-Z0-9_-]{11})/i,
-            /youtu\.be\/([a-zA-Z0-9_-]{11})/i,
-            /[?&]v=([a-zA-Z0-9_-]{11})/i
-          ];
-          for (const rx of regexList) {
-            const m = cleaned.match(rx);
-            if (m && m[1]) {
-              videoId = m[1];
-              break;
-            }
-          }
-        }
-
-        if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-          return null;
-        }
-
-        if (!startSeconds) {
-          const tMatch = cleaned.match(/[?&#](?:t|start)=([0-9hms]+)/i);
-          if (tMatch) startSeconds = parseStartSeconds(tMatch[1]);
-        }
-
-        return { videoId, startSeconds };
-      }
-
-      /* =======================================================================
-         6. 切換來源與 YouTube 立即載入（關鍵修復）
-         ======================================================================= */
-      function clearYtPolling() {
-        if (state.ytTimer) {
-          clearInterval(state.ytTimer);
-          state.ytTimer = null;
-        }
-        if (ytAttachTimeout) {
-          clearTimeout(ytAttachTimeout);
-          ytAttachTimeout = null;
-        }
-      }
-
-      function destroyYtPlayerOnly() {
-        clearYtPolling();
-        if (state.ytPlayer) {
-          try {
-            if (typeof state.ytPlayer.destroy === 'function') state.ytPlayer.destroy();
-          } catch (e) {}
-          state.ytPlayer = null;
-        }
-        el.youtubeLayer.innerHTML = '';
-      }
-
-      function stopAllSources() {
-        try {
-          if (!el.localVideo.paused) el.localVideo.pause();
-        } catch (e) {}
-        el.localVideoLayer.classList.add('hidden');
-
-        destroyYtPlayerOnly();
-        el.youtubeLayer.classList.add('hidden');
-
-        el.emptyState.classList.add('hidden');
-        updatePlayUI(false);
-        el.timelineSlider.value = 0;
-        el.timelineSlider.disabled = true;
-        el.timeCurrent.textContent = '00:00';
-        el.timeDuration.textContent = '00:00';
-        state.ytDuration = 0;
-      }
-
-      function buildYouTubeEmbedSrc(videoId, startSeconds, useNoCookie) {
-        const domain = useNoCookie ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
-        const params = new URLSearchParams({
-          rel: '0',
-          playsinline: '1',
-          modestbranding: '1',
-          enablejsapi: '1'
-        });
-
-        if (startSeconds > 0) {
-          params.set('start', String(startSeconds));
-        }
-
-        // 只喺 http/https 網址加上 origin，避免 file:// 出現 origin=null 導致 Error 153
-        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-          params.set('origin', window.location.origin);
-        }
-
-        return `${domain}/embed/${videoId}?${params.toString()}`;
-      }
-
-      function buildYtStatusActions(videoId) {
-        return [
-          {
-            label: state.ytUseNoCookie ? '切回標準網址' : '切換免追蹤網址 (nocookie)',
-            onClick: () => {
-              state.ytUseNoCookie = !state.ytUseNoCookie;
-              renderYouTubeImmediately(state.ytVideoId, state.ytStartSec);
-            }
-          },
-          {
-            label: '在 YouTube 開啟',
-            href: `https://www.youtube.com/watch?v=${videoId}`
-          }
-        ];
-      }
-
-      function loadYouTubeApiOnce() {
-        if (window.YT && typeof window.YT.Player === 'function') {
-          return Promise.resolve(true);
-        }
-        if (ytApiLoadPromise) return ytApiLoadPromise;
-
-        state.ytApiStatus = 'loading';
-        ytApiLoadPromise = new Promise((resolve) => {
-          let settled = false;
-          const finish = (ok) => {
-            if (settled) return;
-            settled = true;
-            state.ytApiStatus = ok ? 'ready' : 'failed';
-            resolve(ok);
-          };
-
-          const prevReady = window.onYouTubeIframeAPIReady;
-          window.onYouTubeIframeAPIReady = function () {
-            if (typeof prevReady === 'function') {
-              try { prevReady(); } catch (e) {}
-            }
-            finish(true);
-          };
-
-          const existing = document.querySelector('script[src*="youtube.com/iframe_api"]');
-          if (!existing) {
-            const script = document.createElement('script');
-            script.src = 'https://www.youtube.com/iframe_api';
-            script.async = true;
-            script.onerror = () => finish(false);
-            document.head.appendChild(script);
-          }
-
-          // 安全超時：就算 API 被廣告攔截器擋住，iframe 本身依然照常顯示播片
-          setTimeout(() => finish(Boolean(window.YT && window.YT.Player)), 4500);
-        });
-
-        return ytApiLoadPromise;
-      }
-
-      function getYouTubeErrorMessage(code) {
-        switch (Number(code)) {
-          case 2:
-            return '無效的影片網址或 ID（YouTube Error 2）。請重新檢查連結。';
-          case 5:
-            return '呢個瀏覽器未能播放此 YouTube 影片（YouTube Error 5）。';
-          case 100:
-            return '找不到影片（YouTube Error 100）：可能已刪除或設為私人影片。';
-          case 101:
-          case 150:
-            return '此影片擁有者禁止喺其他網頁嵌入播放（常見於聯賽官方精華片）。請試用其他允許嵌入嘅片段，或改用「上載影片」功能。';
-          case 153:
-            return '網站來源驗證失敗（YouTube Error 153，常見於直接雙擊本機 index.html）。請將檔案上載到 GitHub Pages（https:// 網址）再開嚟播 YouTube。';
-          default:
-            return `YouTube 播放器回報錯誤（代碼 ${code}）。你可以試按「切換免追蹤網址」或改用「上載影片」。`;
-        }
-      }
-
-      function startYtPolling() {
-        clearYtPolling();
-        state.ytTimer = setInterval(() => {
-          if (state.sourceType !== 'youtube' || state.isSeeking || !state.ytPlayer) return;
-          try {
-            if (typeof state.ytPlayer.getCurrentTime === 'function') {
-              const cur = state.ytPlayer.getCurrentTime() || 0;
-              const dur = state.ytPlayer.getDuration() || 0;
-              if (dur > 0) {
-                state.ytDuration = dur;
-                el.timelineSlider.max = dur;
-                el.timelineSlider.disabled = false;
-                el.timeDuration.textContent = formatTime(dur);
-              }
-              el.timelineSlider.value = cur;
-              el.timeCurrent.textContent = formatTime(cur);
-            }
-          } catch (e) {}
-        }, 300);
-      }
-
-      function attachYouTubeApi(videoId) {
-        const currentVideoId = videoId;
-        loadYouTubeApiOnce().then((ok) => {
-          if (state.sourceType !== 'youtube' || state.ytVideoId !== currentVideoId) return;
-          const frame = document.getElementById('yt-player-frame');
-          if (!ok || !frame || !window.YT || typeof window.YT.Player !== 'function') {
-            setStatus(
-              '已載入 YouTube 影片。如底部按鈕未能控制，請先關閉「畫圖模式」直接用影片本身控制列暫停／快轉。',
-              'info',
-              buildYtStatusActions(currentVideoId)
-            );
-            return;
-          }
-
-          try {
-            state.ytPlayer = new window.YT.Player('yt-player-frame', {
-              events: {
-                onReady: (ev) => {
-                  if (state.sourceType !== 'youtube' || state.ytVideoId !== currentVideoId) return;
-                  try {
-                    ev.target.setPlaybackRate(state.playbackRate);
-                    if (state.isMuted) ev.target.mute();
-                  } catch (e) {}
-                  startYtPolling();
-                  setStatus(
-                    'YouTube 影片已就緒！播到想講解嘅畫面撳暫停，再撳「畫圖模式：開」就可以喺上面畫嘢。',
-                    'success',
-                    buildYtStatusActions(currentVideoId)
-                  );
-                },
-                onStateChange: (ev) => {
-                  if (ev.data === window.YT.PlayerState.PLAYING) {
-                    updatePlayUI(true);
-                  } else if (
-                    ev.data === window.YT.PlayerState.PAUSED ||
-                    ev.data === window.YT.PlayerState.ENDED
-                  ) {
-                    updatePlayUI(false);
-                  }
-                },
-                onError: (ev) => {
-                  setStatus(
-                    getYouTubeErrorMessage(ev.data),
-                    'error',
-                    buildYtStatusActions(currentVideoId)
-                  );
-                }
-              }
-            });
-          } catch (e) {
-            setStatus(
-              '已載入 YouTube 影片。如底部按鈕未能控制，請先關閉「畫圖模式」直接用影片本身控制列暫停／快轉。',
-              'info',
-              buildYtStatusActions(currentVideoId)
-            );
-          }
-        });
-      }
-
-      function renderYouTubeImmediately(videoId, startSeconds = 0) {
-        stopAllSources();
-        state.sourceType = 'youtube';
-        state.ytVideoId = videoId;
-        state.ytStartSec = startSeconds;
-
-        el.youtubeLayer.classList.remove('hidden');
-
-        // 立即建立可見 iframe，完全唔使等外部 API Script
-        const iframe = document.createElement('iframe');
-        iframe.id = 'yt-player-frame';
-        iframe.src = buildYouTubeEmbedSrc(videoId, startSeconds, state.ytUseNoCookie);
-        iframe.title = 'YouTube 足球戰術分析影片';
-        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
-        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-        iframe.setAttribute('allowfullscreen', '');
-        el.youtubeLayer.appendChild(iframe);
-
-        setStatus(
-          `已載入 YouTube 影片（ID：${videoId}）。正在連線進階播放控制…`,
-          'info',
-          buildYtStatusActions(videoId)
-        );
-        showToast('已載入 YouTube 影片', 'success');
-
-        // 載入完成後重新確保畫布尺寸對齊
-        resizeCanvas();
-
-        // 背景增強：掛載 YT.Player API 控制
-        attachYouTubeApi(videoId);
-      }
-
-      function handleYouTubeSubmit(e) {
-        if (e) e.preventDefault();
-        const raw = el.ytUrlInput.value;
-        const parsed = parseYouTubeInput(raw);
-
-        if (!parsed) {
-          setStatus(
-            '未能識別呢條 YouTube 連結。請確認貼上完整網址（例如 https://www.youtube.com/watch?v=... 或 https://youtu.be/...）或 11 位影片 ID。',
-            'error'
-          );
-          showToast('YouTube 連結格式唔正確', 'error');
-          el.ytUrlInput.focus();
-          return;
-        }
-
-        // 如果之前開咗畫圖模式，提示用家可以先關畫圖操作影片（保持佢現有筆跡唔清走）
-        renderYouTubeImmediately(parsed.videoId, parsed.startSeconds);
-      }
-
-      el.ytForm.addEventListener('submit', handleYouTubeSubmit);
-
-      /* =======================================================================
-         7. 本地影片上載
-         ======================================================================= */
-      el.localVideoInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-
-        stopAllSources();
-        if (state.localObjectUrl) {
-          URL.revokeObjectURL(state.localObjectUrl);
-        }
-
-        state.localObjectUrl = URL.createObjectURL(file);
-        state.sourceType = 'local';
-        el.localVideoLayer.classList.remove('hidden');
-        el.localVideo.src = state.localObjectUrl;
-        el.localVideo.playbackRate = state.playbackRate;
-        el.localVideo.muted = state.isMuted;
-        el.localVideo.load();
-
-        setStatus(`已載入本地影片：「${file.name}」（只喺本機播放，絕不會上傳）。`, 'success');
-        showToast('本地影片已載入', 'success');
-        resizeCanvas();
-        e.target.value = '';
-      });
-
-      el.localVideo.addEventListener('loadedmetadata', () => {
-        const dur = el.localVideo.duration || 0;
-        el.timelineSlider.max = dur;
-        el.timelineSlider.disabled = false;
-        el.timeDuration.textContent = formatTime(dur);
-      });
-
-      el.localVideo.addEventListener('timeupdate', () => {
-        if (state.sourceType !== 'local' || state.isSeeking) return;
-        const cur = el.localVideo.currentTime || 0;
-        el.timelineSlider.value = cur;
-        el.timeCurrent.textContent = formatTime(cur);
-      });
-
-      el.localVideo.addEventListener('play', () => updatePlayUI(true));
-      el.localVideo.addEventListener('pause', () => updatePlayUI(false));
-      el.localVideo.addEventListener('ended', () => updatePlayUI(false));
-
-      /* =======================================================================
-         8. 統一播放控制列
-         ======================================================================= */
-      function pauseActiveVideo() {
-        if (state.sourceType === 'local') {
-          try { el.localVideo.pause(); } catch (e) {}
-        } else if (state.sourceType === 'youtube' && state.ytPlayer) {
-          try {
-            if (typeof state.ytPlayer.pauseVideo === 'function') state.ytPlayer.pauseVideo();
-          } catch (e) {}
-        }
-      }
-
-      function togglePlayPause() {
-        if (!state.sourceType) {
-          showToast('請先上載影片或載入 YouTube 連結', 'warning');
-          return;
-        }
-        if (state.sourceType === 'local') {
-          if (el.localVideo.paused) el.localVideo.play().catch(() => {});
-          else el.localVideo.pause();
-        } else if (state.sourceType === 'youtube') {
-          if (state.ytPlayer && typeof state.ytPlayer.getPlayerState === 'function') {
-            try {
-              const s = state.ytPlayer.getPlayerState();
-              if (s === window.YT.PlayerState.PLAYING) state.ytPlayer.pauseVideo();
-              else state.ytPlayer.playVideo();
-            } catch (e) {
-              showToast('請先關閉「畫圖模式」，直接用 YouTube 影片畫面控制播放', 'warning');
-            }
-          } else {
-            showToast('請先關閉「畫圖模式」，直接用 YouTube 影片畫面控制播放', 'warning');
-          }
-        }
-      }
-
-      function seekBy(delta) {
-        if (!state.sourceType) return;
-        if (state.sourceType === 'local') {
-          const dur = el.localVideo.duration || 0;
-          el.localVideo.currentTime = Math.max(0, Math.min(dur, (el.localVideo.currentTime || 0) + delta));
-        } else if (state.sourceType === 'youtube' && state.ytPlayer && typeof state.ytPlayer.seekTo === 'function') {
-          try {
-            const cur = state.ytPlayer.getCurrentTime() || 0;
-            const dur = state.ytDuration || 99999;
-            state.ytPlayer.seekTo(Math.max(0, Math.min(dur, cur + delta)), true);
-          } catch (e) {}
-        } else {
-          showToast('如無法跳轉，請關閉「畫圖模式」用 YouTube 進度條拖曳', 'info');
-        }
-      }
-
-      el.btnPlayPause.addEventListener('click', togglePlayPause);
-      document.querySelectorAll('[data-seek]').forEach((btn) => {
-        btn.addEventListener('click', () => seekBy(parseFloat(btn.dataset.seek)));
-      });
-
-      el.timelineSlider.addEventListener('input', (e) => {
-        state.isSeeking = true;
-        el.timeCurrent.textContent = formatTime(parseFloat(e.target.value));
-      });
-
-      el.timelineSlider.addEventListener('change', (e) => {
-        const target = parseFloat(e.target.value);
-        if (state.sourceType === 'local') {
-          el.localVideo.currentTime = target;
-        } else if (state.sourceType === 'youtube' && state.ytPlayer && typeof state.ytPlayer.seekTo === 'function') {
-          try { state.ytPlayer.seekTo(target, true); } catch (err) {}
-        }
-        state.isSeeking = false;
-      });
-
-      el.speedSelect.addEventListener('change', (e) => {
-        const rate = parseFloat(e.target.value);
-        state.playbackRate = rate;
-        if (state.sourceType === 'local') {
-          el.localVideo.playbackRate = rate;
-        } else if (state.sourceType === 'youtube' && state.ytPlayer && typeof state.ytPlayer.setPlaybackRate === 'function') {
-          try { state.ytPlayer.setPlaybackRate(rate); } catch (err) {}
-        }
-        showToast(`播放速度：${rate}x`, 'info', 1800);
-      });
-
-      el.btnMute.addEventListener('click', () => {
-        state.isMuted = !state.isMuted;
-        el.muteLabel.textContent = state.isMuted ? '已靜音' : '靜音';
-        if (state.sourceType === 'local') {
-          el.localVideo.muted = state.isMuted;
-        } else if (state.sourceType === 'youtube' && state.ytPlayer) {
-          try {
-            if (state.isMuted) state.ytPlayer.mute();
-            else state.ytPlayer.unMute();
-          } catch (err) {}
-        }
-      });
-
-      /* =======================================================================
-         9. 畫圖模式、防誤觸與工具控制
-         ======================================================================= */
-      function setDrawMode(enabled) {
-        state.drawMode = enabled;
-        el.btnDrawMode.classList.toggle('active', enabled);
-        el.videoStage.classList.toggle('draw-active', enabled);
-        el.canvas.classList.toggle('interactive', enabled);
-        el.drawBadge.classList.toggle('hidden', !enabled);
-        el.drawModeLabel.textContent = enabled
-          ? '畫圖模式：開（喺畫面畫嘢）'
-          : '畫圖模式：關（可操作影片）';
-
-        if (enabled) {
-          // 開啟畫圖模式時自動暫停影片，方便即刻分析定格畫面
-          pauseActiveVideo();
-          showToast('畫圖模式已開啟，可以直接喺影片上面畫嘢！', 'success', 2000);
-        }
-      }
-
-      el.btnDrawMode.addEventListener('click', () => setDrawMode(!state.drawMode));
-
-      el.btnPalmReject.addEventListener('click', () => {
-        state.palmReject = !state.palmReject;
-        el.btnPalmReject.classList.toggle('active', state.palmReject);
-        el.palmBadge.textContent = state.palmReject ? '開' : '關';
-        showToast(
-          state.palmReject
-            ? '已開啟防誤觸：只會感應 Apple Pencil，手指同手掌唔會畫花'
-            : '已關閉防誤觸：Apple Pencil、手指、滑鼠都可以畫圖',
-          'info',
-          2400
-        );
-      });
-
-      document.querySelectorAll('[data-tool]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.tool = btn.dataset.tool;
-          document.querySelectorAll('[data-tool]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-        });
-      });
-
-      document.querySelectorAll('[data-color]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.color = btn.dataset.color;
-          document.querySelectorAll('[data-color]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-        });
-      });
-
-      document.querySelectorAll('.width-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.widthRatio = parseFloat(btn.dataset.width);
-          document.querySelectorAll('.width-btn').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-        });
-      });
-
-      el.btnUndo.addEventListener('click', () => {
-        if (state.history.length > 0) {
-          state.history.pop();
-        } else if (state.lastClearedBackup && state.lastClearedBackup.length > 0) {
-          state.history = state.lastClearedBackup;
-          state.lastClearedBackup = null;
-          showToast('已復原剛才清除嘅筆跡', 'success', 1800);
-        }
-        updateUndoClearButtons();
-        redraw();
-      });
-
-      el.btnClear.addEventListener('click', () => {
-        if (state.history.length === 0) return;
-        state.lastClearedBackup = state.history.slice();
-        state.history = [];
-        updateUndoClearButtons();
-        redraw();
-        showToast('已清除所有筆跡（撳「返回上一步」可復原）', 'info', 2500);
-      });
-
-      // 儲存畫面 (PNG)
-      el.btnSave.addEventListener('click', () => {
-        if (state.sourceType === 'youtube') {
-          showToast('因瀏覽器安全限制未能直接擷取 YouTube 畫面，請喺 iPad 按「電源鍵 + 音量上鍵」截圖，或改用「上載影片」一鍵下載 PNG。', 'warning', 4500);
-          return;
-        }
-        if (state.sourceType !== 'local') {
-          showToast('請先上載本地影片，先可以一鍵儲存合成截圖。', 'info', 2800);
-          return;
-        }
-
-        try {
-          const rect = el.videoStage.getBoundingClientRect();
-          const outW = el.localVideo.videoWidth || Math.round(rect.width * (window.devicePixelRatio || 1));
-          const outH = el.localVideo.videoHeight || Math.round(rect.height * (window.devicePixelRatio || 1));
-          const off = document.createElement('canvas');
-          off.width = outW;
-          off.height = outH;
-          const octx = off.getContext('2d');
-
-          octx.drawImage(el.localVideo, 0, 0, outW, outH);
-          octx.drawImage(el.canvas, 0, 0, outW, outH);
-
-          const a = document.createElement('a');
-          a.href = off.toDataURL('image/png');
-          a.download = `football-tactics-${Date.now()}.png`;
-          a.click();
-          showToast('已儲存戰術畫面 PNG！', 'success', 2200);
-        } catch (err) {
-          showToast('儲存截圖失敗，請改用 iPad 系統截圖。', 'error', 3000);
-        }
-      });
-
-      /* =======================================================================
-         10. Canvas 高清繪製引擎（正規化座標 + Pointer Capture + Retina）
-         ======================================================================= */
+      // ===== 畫布尺寸與渲染 =====
       function resizeCanvas() {
-        const rect = el.videoStage.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
-
+        const rect = stageWrap.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width));
+        const h = Math.max(1, Math.round(rect.height));
         const dpr = Math.min(window.devicePixelRatio || 1, 3);
-        el.canvas.width = Math.round(rect.width * dpr);
-        el.canvas.height = Math.round(rect.height * dpr);
+        canvasCssW = w;
+        canvasCssH = h;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        redraw();
+        renderAll();
       }
 
-      if (typeof ResizeObserver !== 'undefined') {
-        const ro = new ResizeObserver(() => resizeCanvas());
-        ro.observe(el.videoStage);
-      } else {
-        window.addEventListener('resize', resizeCanvas);
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(function () {
+          resizeCanvas();
+        });
+        ro.observe(stageWrap);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      function scheduleRender() {
+        if (renderScheduled) return;
+        renderScheduled = true;
+        requestAnimationFrame(function () {
+          renderScheduled = false;
+          renderAll();
+        });
       }
 
-      function getNormPoint(e) {
-        const rect = el.canvas.getBoundingClientRect();
-        return {
-          x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
-          y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
-        };
+      function renderAll() {
+        ctx.clearRect(0, 0, canvasCssW, canvasCssH);
+        for (let i = 0; i < strokes.length; i++) {
+          drawShape(ctx, strokes[i], canvasCssW, canvasCssH);
+        }
+        if (activeStroke) {
+          drawShape(ctx, activeStroke, canvasCssW, canvasCssH);
+        }
       }
 
+      // 精準繪圖函式（修正箭嘴同虛線箭嘴尖端多一點嘅問題）
       function drawShape(targetCtx, shape, w, h) {
-        const pts = shape.points;
-        if (!pts || pts.length < 2) return;
+        if (!shape) return;
+        const strokeW = Math.max(1.8, shape.size * (w / 1000));
 
-        const lineW = Math.max(2, shape.widthRatio * w);
         targetCtx.save();
         targetCtx.strokeStyle = shape.color;
         targetCtx.fillStyle = shape.color;
-        targetCtx.lineWidth = lineW;
-        targetCtx.lineCap = 'round';
-        targetCtx.lineJoin = 'round';
-        targetCtx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-        targetCtx.shadowBlur = Math.max(2, lineW * 0.8);
+        targetCtx.setLineDash([]);
 
         if (shape.tool === 'pen') {
+          const pts = shape.points;
+          if (!pts || pts.length === 0) {
+            targetCtx.restore();
+            return;
+          }
+          if (pts.length === 1) {
+            targetCtx.beginPath();
+            targetCtx.arc(pts[0].x * w, pts[0].y * h, strokeW / 2, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.restore();
+            return;
+          }
+          targetCtx.lineWidth = strokeW;
+          targetCtx.lineCap = 'round';
+          targetCtx.lineJoin = 'round';
           targetCtx.beginPath();
           targetCtx.moveTo(pts[0].x * w, pts[0].y * h);
-          if (pts.length === 2) {
-            targetCtx.lineTo(pts[1].x * w, pts[1].y * h);
-          } else {
-            for (let i = 1; i < pts.length - 1; i++) {
-              const mx = ((pts[i].x + pts[i + 1].x) / 2) * w;
-              const my = ((pts[i].y + pts[i + 1].y) / 2) * h;
-              targetCtx.quadraticCurveTo(pts[i].x * w, pts[i].y * h, mx, my);
+          for (let i = 1; i < pts.length - 1; i++) {
+            const xc = ((pts[i].x + pts[i + 1].x) * 0.5) * w;
+            const yc = ((pts[i].y + pts[i + 1].y) * 0.5) * h;
+            targetCtx.quadraticCurveTo(pts[i].x * w, pts[i].y * h, xc, yc);
+          }
+          const last = pts[pts.length - 1];
+          targetCtx.lineTo(last.x * w, last.y * h);
+          targetCtx.stroke();
+          targetCtx.restore();
+          return;
+        }
+
+        const x1 = shape.x1 * w;
+        const y1 = shape.y1 * h;
+        const x2 = shape.x2 * w;
+        const y2 = shape.y2 * h;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const dist = Math.hypot(dx, dy);
+
+        if (shape.tool === 'arrow' || shape.tool === 'dashed') {
+          // 過濾太短嘅誤觸，避免出現無意義圓點
+          if (dist < 8) {
+            targetCtx.restore();
+            return;
+          }
+
+          const isDashed = shape.tool === 'dashed';
+          const angle = Math.atan2(dy, dx);
+          const headLen = Math.min(Math.max(strokeW * 3.8, 16), 46, dist * 0.65);
+          const headHalfW = headLen * 0.38;
+          const notchDepth = headLen * 0.14;
+
+          // 箭桿平頭結束喺箭頭三角形內部（0.72 * headLen），完全唔會穿過或凸出尖端
+          const shaftEndDist = headLen * 0.72;
+          const sx2 = x2 - Math.cos(angle) * shaftEndDist;
+          const sy2 = y2 - Math.sin(angle) * shaftEndDist;
+
+          // 限制極短粗箭頭嘅箭桿粗度，防止箭桿兩側凸出三角形外面
+          const safeShaftW = Math.min(strokeW, headHalfW * 1.35);
+
+          if (dist > shaftEndDist + 2) {
+            targetCtx.beginPath();
+            targetCtx.lineCap = 'butt';
+            targetCtx.lineJoin = 'miter';
+            targetCtx.lineWidth = safeShaftW;
+            if (isDashed) {
+              targetCtx.setLineDash([Math.max(8, strokeW * 3.0), Math.max(6, strokeW * 2.0)]);
+            } else {
+              targetCtx.setLineDash([]);
             }
-            const last = pts[pts.length - 1];
-            targetCtx.lineTo(last.x * w, last.y * h);
+            targetCtx.moveTo(x1, y1);
+            targetCtx.lineTo(sx2, sy2);
+            targetCtx.stroke();
           }
-          targetCtx.stroke();
-        } else if (shape.tool === 'line') {
-          const p1 = pts[0];
-          const p2 = pts[pts.length - 1];
-          targetCtx.beginPath();
-          targetCtx.moveTo(p1.x * w, p1.y * h);
-          targetCtx.lineTo(p2.x * w, p2.y * h);
-          targetCtx.stroke();
-        } else if (shape.tool === 'arrow' || shape.tool === 'dashed-arrow') {
-          const x1 = pts[0].x * w;
-          const y1 = pts[0].y * h;
-          const x2 = pts[pts.length - 1].x * w;
-          const y2 = pts[pts.length - 1].y * h;
-          const angle = Math.atan2(y2 - y1, x2 - x1);
-          const headLen = Math.max(12, lineW * 3.6);
 
-          targetCtx.beginPath();
-          if (shape.tool === 'dashed-arrow') {
-            targetCtx.setLineDash([lineW * 2.4, lineW * 1.9]);
-          }
-          targetCtx.moveTo(x1, y1);
-          targetCtx.lineTo(x2, y2);
-          targetCtx.stroke();
-
-          // 箭頭
+          // 重設為實線，只用純 fill() 繪製尖銳箭頭（完全唔描邊，杜絕尖端圓點）
           targetCtx.setLineDash([]);
+          const baseCenterX = x2 - Math.cos(angle) * headLen;
+          const baseCenterY = y2 - Math.sin(angle) * headLen;
+          const notchX = baseCenterX + Math.cos(angle) * notchDepth;
+          const notchY = baseCenterY + Math.sin(angle) * notchDepth;
+          const perpX = -Math.sin(angle) * headHalfW;
+          const perpY = Math.cos(angle) * headHalfW;
+
           targetCtx.beginPath();
           targetCtx.moveTo(x2, y2);
-          targetCtx.lineTo(
-            x2 - headLen * Math.cos(angle - Math.PI / 6),
-            y2 - headLen * Math.sin(angle - Math.PI / 6)
-          );
-          targetCtx.lineTo(
-            x2 - headLen * Math.cos(angle + Math.PI / 6),
-            y2 - headLen * Math.sin(angle + Math.PI / 6)
-          );
+          targetCtx.lineTo(baseCenterX + perpX, baseCenterY + perpY);
+          targetCtx.lineTo(notchX, notchY);
+          targetCtx.lineTo(baseCenterX - perpX, baseCenterY - perpY);
           targetCtx.closePath();
           targetCtx.fill();
-        } else if (shape.tool === 'circle') {
-          const x1 = pts[0].x * w;
-          const y1 = pts[0].y * h;
-          const x2 = pts[pts.length - 1].x * w;
-          const y2 = pts[pts.length - 1].y * h;
-          const cx = (x1 + x2) / 2;
-          const cy = (y1 + y2) / 2;
-          const rx = Math.max(2, Math.abs(x2 - x1) / 2);
-          const ry = Math.max(2, Math.abs(y2 - y1) / 2);
 
+          targetCtx.restore();
+          return;
+        }
+
+        if (shape.tool === 'circle') {
+          if (dist < 4) {
+            targetCtx.restore();
+            return;
+          }
+          const cx = (x1 + x2) * 0.5;
+          const cy = (y1 + y2) * 0.5;
+          const rx = Math.abs(dx) * 0.5;
+          const ry = Math.abs(dy) * 0.5;
+          targetCtx.lineWidth = strokeW;
+          targetCtx.lineCap = 'butt';
           targetCtx.beginPath();
           targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
           targetCtx.stroke();
+          targetCtx.restore();
+          return;
+        }
+
+        if (shape.tool === 'rect') {
+          if (dist < 4) {
+            targetCtx.restore();
+            return;
+          }
+          targetCtx.lineWidth = strokeW;
+          targetCtx.lineJoin = 'miter';
+          targetCtx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(dx), Math.abs(dy));
+          targetCtx.restore();
+          return;
         }
 
         targetCtx.restore();
       }
 
-      function redraw() {
-        const rect = el.canvas.getBoundingClientRect();
-        const w = rect.width;
-        const h = rect.height;
-        if (w <= 0 || h <= 0) return;
+      // 復原／重做紀錄
+      function cloneStrokes(arr) {
+        return JSON.parse(JSON.stringify(arr));
+      }
 
-        ctx.clearRect(0, 0, w, h);
-        for (let i = 0; i < state.history.length; i++) {
-          drawShape(ctx, state.history[i], w, h);
+      function pushUndoSnapshot() {
+        undoStack.push(cloneStrokes(strokes));
+        if (undoStack.length > 60) {
+          undoStack.shift();
         }
-        if (state.currentStroke) {
-          drawShape(ctx, state.currentStroke, w, h);
+        redoStack = [];
+        updateHistoryButtons();
+      }
+
+      function updateHistoryButtons() {
+        undoBtn.disabled = undoStack.length === 0;
+        redoBtn.disabled = redoStack.length === 0;
+      }
+
+      undoBtn.addEventListener('click', function () {
+        if (undoStack.length === 0) return;
+        redoStack.push(cloneStrokes(strokes));
+        strokes = undoStack.pop();
+        updateHistoryButtons();
+        scheduleRender();
+      });
+
+      redoBtn.addEventListener('click', function () {
+        if (redoStack.length === 0) return;
+        undoStack.push(cloneStrokes(strokes));
+        strokes = redoStack.pop();
+        updateHistoryButtons();
+        scheduleRender();
+      });
+
+      clearBtn.addEventListener('click', function () {
+        if (strokes.length === 0) return;
+        pushUndoSnapshot();
+        strokes = [];
+        activeStroke = null;
+        scheduleRender();
+      });
+
+      // 工具選擇
+      toolButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentTool = btn.getAttribute('data-tool');
+          toolButtons.forEach(function (b) { b.classList.remove('btn-active'); });
+          btn.classList.add('btn-active');
+        });
+      });
+
+      colorButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentColor = btn.getAttribute('data-color');
+          colorButtons.forEach(function (b) { b.classList.remove('selected'); });
+          btn.classList.add('selected');
+        });
+      });
+
+      sizeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentSize = parseFloat(btn.getAttribute('data-size'));
+          sizeButtons.forEach(function (b) { b.classList.remove('btn-active'); });
+          btn.classList.add('btn-active');
+        });
+      });
+
+      pencilOnlyBtn.addEventListener('click', function () {
+        pencilOnly = !pencilOnly;
+        if (pencilOnly) {
+          pencilOnlyBtn.textContent = '防誤觸：開（只限 Pencil）';
+          pencilOnlyBtn.classList.add('btn-pencil-on');
+        } else {
+          pencilOnlyBtn.textContent = '防誤觸：關';
+          pencilOnlyBtn.classList.remove('btn-pencil-on');
+        }
+      });
+
+      // 畫圖模式開關（開啟時自動暫停影片，並隱藏進度條與中央暫停 Logo）
+      function setDrawMode(enabled) {
+        drawMode = Boolean(enabled);
+        document.body.classList.toggle('drawing-mode', drawMode);
+        if (drawMode) {
+          drawModeBtn.textContent = '畫圖模式：開（點此返播片）';
+          pauseActiveVideo();
+        } else {
+          drawModeBtn.textContent = '畫圖模式：關（點此開始畫嘢）';
+          activeStroke = null;
+          activePointerId = null;
+        }
+        requestAnimationFrame(resizeCanvas);
+      }
+
+      drawModeBtn.addEventListener('click', function () {
+        setDrawMode(!drawMode);
+      });
+
+      // Pointer Events（支援 iPad Apple Pencil）
+      function getNormalizedPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / Math.max(1, rect.width);
+        const y = (e.clientY - rect.top) / Math.max(1, rect.height);
+        return {
+          x: Math.max(0, Math.min(1, x)),
+          y: Math.max(0, Math.min(1, y))
+        };
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        if (!drawMode) return;
+        if (pencilOnly && e.pointerType === 'touch') return;
+        if (activePointerId !== null) return;
+
+        e.preventDefault();
+        activePointerId = e.pointerId;
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (err) {}
+
+        const p = getNormalizedPos(e);
+        if (currentTool === 'pen') {
+          activeStroke = {
+            tool: 'pen',
+            color: currentColor,
+            size: currentSize,
+            points: [p]
+          };
+        } else {
+          activeStroke = {
+            tool: currentTool,
+            color: currentColor,
+            size: currentSize,
+            x1: p.x,
+            y1: p.y,
+            x2: p.x,
+            y2: p.y
+          };
+        }
+        scheduleRender();
+      });
+
+      canvas.addEventListener('pointermove', function (e) {
+        if (!drawMode || !activeStroke || e.pointerId !== activePointerId) return;
+        if (pencilOnly && e.pointerType === 'touch') return;
+
+        e.preventDefault();
+        const p = getNormalizedPos(e);
+        if (activeStroke.tool === 'pen') {
+          const pts = activeStroke.points;
+          const prev = pts[pts.length - 1];
+          if (Math.hypot((p.x - prev.x) * canvasCssW, (p.y - prev.y) * canvasCssH) >= 1.2) {
+            pts.push(p);
+          }
+        } else {
+          activeStroke.x2 = p.x;
+          activeStroke.y2 = p.y;
+        }
+        scheduleRender();
+      });
+
+      function finishPointer(e) {
+        if (!activeStroke || e.pointerId !== activePointerId) return;
+        activePointerId = null;
+
+        let valid = true;
+        if (activeStroke.tool === 'arrow' || activeStroke.tool === 'dashed') {
+          const pxDist = Math.hypot(
+            (activeStroke.x2 - activeStroke.x1) * canvasCssW,
+            (activeStroke.y2 - activeStroke.y1) * canvasCssH
+          );
+          if (pxDist < 8) valid = false;
+        } else if (activeStroke.tool === 'circle' || activeStroke.tool === 'rect') {
+          const pxDist = Math.hypot(
+            (activeStroke.x2 - activeStroke.x1) * canvasCssW,
+            (activeStroke.y2 - activeStroke.y1) * canvasCssH
+          );
+          if (pxDist < 4) valid = false;
+        }
+
+        if (valid) {
+          pushUndoSnapshot();
+          strokes.push(activeStroke);
+        }
+        activeStroke = null;
+        scheduleRender();
+      }
+
+      canvas.addEventListener('pointerup', finishPointer);
+      canvas.addEventListener('pointercancel', finishPointer);
+
+      // ===== 播放器統一控制 =====
+      function pauseActiveVideo() {
+        if (sourceType === 'local') {
+          localVideo.pause();
+        } else if (sourceType === 'youtube') {
+          if (ytPlayer && ytReady && typeof ytPlayer.pauseVideo === 'function') {
+            try { ytPlayer.pauseVideo(); } catch (e) {}
+          } else {
+            postYTCommand('pauseVideo');
+          }
+        }
+        updatePlayButtonLabel(false);
+      }
+
+      function playActiveVideo() {
+        if (sourceType === 'local') {
+          localVideo.play().catch(function () {});
+        } else if (sourceType === 'youtube') {
+          if (ytPlayer && ytReady && typeof ytPlayer.playVideo === 'function') {
+            try { ytPlayer.playVideo(); } catch (e) {}
+          } else {
+            postYTCommand('playVideo');
+          }
         }
       }
 
-      // 阻止 iPad Safari 在畫圖時滾動頁面
-      el.canvas.addEventListener('touchstart', (e) => {
-        if (state.drawMode) e.preventDefault();
-      }, { passive: false });
-      el.canvas.addEventListener('touchmove', (e) => {
-        if (state.drawMode) e.preventDefault();
-      }, { passive: false });
+      function isCurrentlyPlaying() {
+        if (sourceType === 'local') {
+          return !localVideo.paused && !localVideo.ended;
+        }
+        if (sourceType === 'youtube' && ytPlayer && ytReady && typeof ytPlayer.getPlayerState === 'function') {
+          try {
+            return ytPlayer.getPlayerState() === 1;
+          } catch (e) {}
+        }
+        return false;
+      }
 
-      el.canvas.addEventListener('pointerdown', (e) => {
-        if (!state.drawMode) return;
-        if (state.palmReject && e.pointerType !== 'pen') {
-          showToast('已開啟防誤觸，請用 Apple Pencil 畫圖（或先關閉防誤觸）', 'warning', 1800);
+      function togglePlayPause() {
+        if (sourceType === 'none') return;
+        if (isCurrentlyPlaying()) {
+          pauseActiveVideo();
+        } else {
+          playActiveVideo();
+        }
+      }
+
+      function updatePlayButtonLabel(playing) {
+        playPauseBtn.textContent = playing ? '⏸ 暫停' : '▶ 播放';
+      }
+
+      function getCurrentTime() {
+        if (sourceType === 'local') return localVideo.currentTime || 0;
+        if (sourceType === 'youtube' && ytPlayer && ytReady && typeof ytPlayer.getCurrentTime === 'function') {
+          try { return ytPlayer.getCurrentTime() || 0; } catch (e) {}
+        }
+        return 0;
+      }
+
+      function getDuration() {
+        if (sourceType === 'local') return localVideo.duration || 0;
+        if (sourceType === 'youtube' && ytPlayer && ytReady && typeof ytPlayer.getDuration === 'function') {
+          try { return ytPlayer.getDuration() || 0; } catch (e) {}
+        }
+        return 0;
+      }
+
+      function seekTo(sec) {
+        const dur = getDuration();
+        const target = dur > 0 ? Math.max(0, Math.min(dur, sec)) : Math.max(0, sec);
+        if (sourceType === 'local') {
+          localVideo.currentTime = target;
+        } else if (sourceType === 'youtube') {
+          if (ytPlayer && ytReady && typeof ytPlayer.seekTo === 'function') {
+            try { ytPlayer.seekTo(target, true); } catch (e) {}
+          } else {
+            postYTCommand('seekTo', [target, true]);
+          }
+        }
+        updateTimeUI(target, dur);
+      }
+
+      function updateTimeUI(cur, dur) {
+        timeLabel.textContent = formatTime(cur) + ' / ' + formatTime(dur);
+        if (!isSeekingSlider && dur > 0) {
+          seekSlider.value = String(Math.round((cur / dur) * 1000));
+        } else if (dur <= 0 && !isSeekingSlider) {
+          seekSlider.value = '0';
+        }
+      }
+
+      function applyPlaybackRate(rate) {
+        if (sourceType === 'local') {
+          localVideo.playbackRate = rate;
+        } else if (sourceType === 'youtube') {
+          if (ytPlayer && ytReady && typeof ytPlayer.setPlaybackRate === 'function') {
+            try { ytPlayer.setPlaybackRate(rate); } catch (e) {}
+          } else {
+            postYTCommand('setPlaybackRate', [rate]);
+          }
+        }
+      }
+
+      function toggleMute() {
+        if (sourceType === 'local') {
+          localVideo.muted = !localVideo.muted;
+          muteBtn.textContent = localVideo.muted ? '🔇 靜音' : '🔊 有聲';
+        } else if (sourceType === 'youtube' && ytPlayer && ytReady) {
+          try {
+            if (ytPlayer.isMuted()) {
+              ytPlayer.unMute();
+              muteBtn.textContent = '🔊 有聲';
+            } else {
+              ytPlayer.mute();
+              muteBtn.textContent = '🔇 靜音';
+            }
+          } catch (e) {}
+        }
+      }
+
+      // 控制列事件
+      playPauseBtn.addEventListener('click', togglePlayPause);
+      stageClickCatcher.addEventListener('click', function () {
+        if (!drawMode && sourceType === 'local') {
+          togglePlayPause();
+        }
+      });
+      back5Btn.addEventListener('click', function () { seekTo(getCurrentTime() - 5); });
+      back1Btn.addEventListener('click', function () { seekTo(getCurrentTime() - 1); });
+      fwd1Btn.addEventListener('click', function () { seekTo(getCurrentTime() + 1); });
+      fwd5Btn.addEventListener('click', function () { seekTo(getCurrentTime() + 5); });
+
+      seekSlider.addEventListener('input', function () {
+        isSeekingSlider = true;
+        const dur = getDuration();
+        if (dur > 0) {
+          const target = (parseFloat(seekSlider.value) / 1000) * dur;
+          timeLabel.textContent = formatTime(target) + ' / ' + formatTime(dur);
+        }
+      });
+
+      seekSlider.addEventListener('change', function () {
+        const dur = getDuration();
+        if (dur > 0) {
+          const target = (parseFloat(seekSlider.value) / 1000) * dur;
+          seekTo(target);
+        }
+        isSeekingSlider = false;
+      });
+
+      speedSelect.addEventListener('change', function () {
+        applyPlaybackRate(parseFloat(speedSelect.value));
+      });
+
+      muteBtn.addEventListener('click', toggleMute);
+
+      // ===== 本地上載影片 =====
+      function cleanupYouTube() {
+        if (ytPollTimer) {
+          clearInterval(ytPollTimer);
+          ytPollTimer = null;
+        }
+        if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+          try { ytPlayer.destroy(); } catch (e) {}
+        }
+        ytPlayer = null;
+        ytReady = false;
+        ytPendingAttach = false;
+        ytMount.innerHTML = '';
+        ytMount.classList.remove('active');
+        ytControlsBtn.style.display = 'none';
+      }
+
+      videoFileInput.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        cleanupYouTube();
+        if (localObjectUrl) {
+          try { URL.revokeObjectURL(localObjectUrl); } catch (err) {}
+        }
+
+        localObjectUrl = URL.createObjectURL(file);
+        sourceType = 'local';
+        emptyState.classList.add('hidden');
+        localVideo.src = localObjectUrl;
+        localVideo.playbackRate = parseFloat(speedSelect.value);
+        localVideo.classList.add('active');
+        stageClickCatcher.classList.add('active');
+        snapshotBtn.style.display = 'inline-flex';
+        muteBtn.textContent = localVideo.muted ? '🔇 靜音' : '🔊 有聲';
+        updatePlayButtonLabel(false);
+        updateTimeUI(0, 0);
+        setStatus('已載入本地影片：' + file.name + '（暫停同畫圖時會完全隱藏中央 Logo 同進度條）', 'ok');
+        resizeCanvas();
+      });
+
+      localVideo.addEventListener('loadedmetadata', function () {
+        if (sourceType === 'local') {
+          updateTimeUI(localVideo.currentTime, localVideo.duration);
+        }
+      });
+
+      localVideo.addEventListener('timeupdate', function () {
+        if (sourceType === 'local') {
+          updateTimeUI(localVideo.currentTime, localVideo.duration);
+        }
+      });
+
+      localVideo.addEventListener('play', function () {
+        if (sourceType === 'local') updatePlayButtonLabel(true);
+      });
+
+      localVideo.addEventListener('pause', function () {
+        if (sourceType === 'local') updatePlayButtonLabel(false);
+      });
+
+      localVideo.addEventListener('ended', function () {
+        if (sourceType === 'local') updatePlayButtonLabel(false);
+      });
+
+      // 本地影片截圖儲存（包含戰術筆跡）
+      snapshotBtn.addEventListener('click', function () {
+        if (sourceType !== 'local' || !localVideo.videoWidth) return;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = canvasCssW * 2;
+        outCanvas.height = canvasCssH * 2;
+        const octx = outCanvas.getContext('2d');
+        octx.fillStyle = '#000000';
+        octx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+        const vidRatio = localVideo.videoWidth / localVideo.videoHeight;
+        const boxRatio = outCanvas.width / outCanvas.height;
+        let dw = outCanvas.width;
+        let dh = outCanvas.height;
+        let dx = 0;
+        let dy = 0;
+        if (vidRatio > boxRatio) {
+          dh = outCanvas.width / vidRatio;
+          dy = (outCanvas.height - dh) * 0.5;
+        } else {
+          dw = outCanvas.height * vidRatio;
+          dx = (outCanvas.width - dw) * 0.5;
+        }
+        octx.drawImage(localVideo, dx, dy, dw, dh);
+
+        for (let i = 0; i < strokes.length; i++) {
+          drawShape(octx, strokes[i], outCanvas.width, outCanvas.height);
+        }
+
+        const now = new Date();
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        const filename = 'football-tactic-' +
+          now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' +
+          pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds()) + '.png';
+
+        try {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = outCanvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setStatus('已儲存戰術截圖：' + filename, 'ok');
+        } catch (err) {
+          setStatus('儲存截圖失敗，請改用 iPad 截圖功能。', 'warn');
+        }
+      });
+
+      // ===== YouTube 載入與 API 控制 =====
+      function parseTimeToSeconds(raw) {
+        if (!raw) return 0;
+        const str = String(raw).trim().toLowerCase();
+        if (/^\d+$/.test(str)) return parseInt(str, 10);
+        let total = 0;
+        const h = str.match(/(\d+)h/);
+        const m = str.match(/(\d+)m/);
+        const s = str.match(/(\d+)s/);
+        if (h) total += parseInt(h[1], 10) * 3600;
+        if (m) total += parseInt(m[1], 10) * 60;
+        if (s) total += parseInt(s[1], 10);
+        return total;
+      }
+
+      function parseYouTubeUrl(input) {
+        const text = (input || '').trim();
+        if (!text) return null;
+        if (/^[a-zA-Z0-9_-]{11}$/.test(text)) {
+          return { videoId: text, start: 0 };
+        }
+        let normalized = text;
+        if (!/^https?:\/\//i.test(normalized)) {
+          normalized = 'https://' + normalized;
+        }
+        let url;
+        try {
+          url = new URL(normalized);
+        } catch (e) {
+          return null;
+        }
+        const host = url.hostname.replace(/^(www\.|m\.|music\.)/i, '').toLowerCase();
+        let videoId = '';
+        if (host === 'youtu.be') {
+          videoId = url.pathname.split('/').filter(Boolean)[0] || '';
+        } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+          if (url.pathname === '/watch') {
+            videoId = url.searchParams.get('v') || '';
+          } else {
+            const match = url.pathname.match(/^\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/);
+            if (match) videoId = match[1];
+          }
+        }
+        if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return null;
+        const startParam = url.searchParams.get('t') || url.searchParams.get('start') || '';
+        return { videoId: videoId, start: parseTimeToSeconds(startParam) };
+      }
+
+      function postYTCommand(func, args) {
+        const iframe = document.getElementById('yt-player-frame');
+        if (!iframe || !iframe.contentWindow) return;
+        try {
+          iframe.contentWindow.postMessage(JSON.stringify({
+            event: 'command',
+            func: func,
+            args: args || []
+          }), '*');
+        } catch (e) {}
+      }
+
+      function ensureYouTubeApiScript() {
+        if (window.YT && window.YT.Player) {
+          attachYouTubePlayer();
           return;
         }
-
-        e.preventDefault();
-        state.isDrawing = true;
-        state.activePointerId = e.pointerId;
-        state.lastClearedBackup = null;
-        try { el.canvas.setPointerCapture(e.pointerId); } catch (err) {}
-
-        const p = getNormPoint(e);
-        state.currentStroke = {
-          tool: state.tool,
-          color: state.color,
-          widthRatio: state.widthRatio,
-          points: [p]
-        };
-        redraw();
-      });
-
-      el.canvas.addEventListener('pointermove', (e) => {
-        if (!state.isDrawing || e.pointerId !== state.activePointerId || !state.currentStroke) return;
-        if (state.palmReject && e.pointerType !== 'pen') return;
-
-        e.preventDefault();
-        const p = getNormPoint(e);
-        if (state.currentStroke.tool === 'pen') {
-          state.currentStroke.points.push(p);
-        } else {
-          state.currentStroke.points[1] = p;
-        }
-        redraw();
-      });
-
-      function endPointer(e) {
-        if (!state.isDrawing || e.pointerId !== state.activePointerId) return;
-        state.isDrawing = false;
-        state.activePointerId = null;
-
-        if (state.currentStroke && state.currentStroke.points.length >= 2) {
-          state.history.push(state.currentStroke);
-        }
-        state.currentStroke = null;
-        updateUndoClearButtons();
-        redraw();
+        if (ytApiScriptLoaded) return;
+        ytApiScriptLoaded = true;
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.async = true;
+        document.head.appendChild(tag);
       }
 
-      el.canvas.addEventListener('pointerup', endPointer);
-      el.canvas.addEventListener('pointercancel', endPointer);
+      window.onYouTubeIframeAPIReady = function () {
+        if (ytPendingAttach && sourceType === 'youtube') {
+          attachYouTubePlayer();
+        }
+      };
 
-      /* =======================================================================
-         11. 初始化
-         ======================================================================= */
-      function init() {
-        checkEnvironment();
+      function attachYouTubePlayer() {
+        const frame = document.getElementById('yt-player-frame');
+        if (!frame || !window.YT || !window.YT.Player) return;
+        ytPendingAttach = false;
+        try {
+          ytPlayer = new window.YT.Player('yt-player-frame', {
+            events: {
+              onReady: function () {
+                ytReady = true;
+                applyPlaybackRate(parseFloat(speedSelect.value));
+                if (ytPollTimer) clearInterval(ytPollTimer);
+                ytPollTimer = setInterval(function () {
+                  if (sourceType === 'youtube' && ytReady) {
+                    updateTimeUI(getCurrentTime(), getDuration());
+                  }
+                }, 250);
+              },
+              onStateChange: function (evt) {
+                if (evt.data === 1) {
+                  updatePlayButtonLabel(true);
+                } else if (evt.data === 2 || evt.data === 0) {
+                  updatePlayButtonLabel(false);
+                }
+              },
+              onError: function (evt) {
+                if (evt.data === 101 || evt.data === 150) {
+                  setStatus('此 YouTube 影片被擁有人禁止嵌入外部網頁播放，請改貼其他連結或上載本地影片。', 'err');
+                } else if (evt.data === 100) {
+                  setStatus('搵唔到呢條 YouTube 影片，可能已刪除或設為私人。', 'err');
+                } else if (evt.data === 153) {
+                  setStatus('偵測到本機檔案限制（Error 153）：請將 index.html 上載到 GitHub Pages 網址開啟再播 YouTube。', 'warn');
+                } else {
+                  setStatus('YouTube 播放器回報錯誤（代碼 ' + evt.data + '）。', 'err');
+                }
+              }
+            }
+          });
+        } catch (err) {}
+      }
+
+      function loadYouTubeVideo(videoId, startSeconds) {
+        cleanupYouTube();
+        localVideo.pause();
+        localVideo.removeAttribute('src');
+        localVideo.load();
+        localVideo.classList.remove('active');
+        stageClickCatcher.classList.remove('active');
+        snapshotBtn.style.display = 'none';
+
+        sourceType = 'youtube';
+        ytVideoId = videoId;
+        emptyState.classList.add('hidden');
+        ytMount.classList.add('active');
+        ytControlsBtn.style.display = 'inline-flex';
+        ytControlsBtn.textContent = ytShowNativeControls ? 'YT原生條：開' : 'YT原生條：關';
+        updatePlayButtonLabel(false);
+        updateTimeUI(startSeconds || 0, 0);
+
+        const params = new URLSearchParams({
+          enablejsapi: '1',
+          controls: ytShowNativeControls ? '1' : '0',
+          playsinline: '1',
+          rel: '0',
+          iv_load_policy: '3',
+          fs: '0',
+          disablekb: '1'
+        });
+        if (startSeconds > 0) {
+          params.set('start', String(Math.floor(startSeconds)));
+        }
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          params.set('origin', location.origin);
+        }
+
+        const embedUrl = 'https://www.youtube.com/embed/' + encodeURIComponent(videoId) + '?' + params.toString();
+
+        const iframe = document.createElement('iframe');
+        iframe.id = 'yt-player-frame';
+        iframe.src = embedUrl;
+        iframe.title = 'YouTube 足球戰術分析影片';
+        iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.setAttribute('allowfullscreen', '');
+        ytMount.appendChild(iframe);
+
+        ytPendingAttach = true;
+        ensureYouTubeApiScript();
         resizeCanvas();
-        updateUndoClearButtons();
+
+        if (location.protocol === 'file:') {
+          setStatus('已載入 YouTube 影片。提示：本機雙擊開啟（file://）可能受 YouTube 嵌入限制，建議用你嘅 GitHub Pages 網址開啟。', 'warn');
+        } else {
+          setStatus('已載入 YouTube 影片（已預設隱藏 YouTube 底部進度條；按「畫圖模式：開」會自動暫停並收起控制列）。', 'ok');
+        }
       }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
+      ytLoadBtn.addEventListener('click', function () {
+        const parsed = parseYouTubeUrl(ytUrlInput.value);
+        if (!parsed) {
+          setStatus('呢條唔似有效嘅 YouTube 連結，請貼上完整網址（例如 https://youtu.be/... 或 youtube.com/watch?v=...）。', 'err');
+          return;
+        }
+        loadYouTubeVideo(parsed.videoId, parsed.start);
+      });
+
+      ytUrlInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          ytLoadBtn.click();
+        }
+      });
+
+      ytControlsBtn.addEventListener('click', function () {
+        if (sourceType !== 'youtube' || !ytVideoId) return;
+        const cur = getCurrentTime();
+        ytShowNativeControls = !ytShowNativeControls;
+        loadYouTubeVideo(ytVideoId, cur);
+      });
+
+      // 鍵盤快捷鍵（電腦／iPad 外接鍵盤）
+      window.addEventListener('keydown', function (e) {
+        if (document.activeElement === ytUrlInput) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlayPause();
+        } else if (e.key === 'd' || e.key === 'D') {
+          setDrawMode(!drawMode);
+        } else if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z')) {
+          e.preventDefault();
+          if (e.shiftKey) {
+            redoBtn.click();
+          } else {
+            undoBtn.click();
+          }
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          seekTo(getCurrentTime() - (e.shiftKey ? 5 : 1));
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          seekTo(getCurrentTime() + (e.shiftKey ? 5 : 1));
+        }
+      });
+
+      // 初始化
+      resizeCanvas();
+      updateHistoryButtons();
     })();
   </script>
 </body>
