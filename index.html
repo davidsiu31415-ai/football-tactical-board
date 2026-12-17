@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-HK" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>足球戰術影片分析板 | Football Tactics Analyzer</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Inter + Noto Sans TC) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 基礎設定與防止 iPad 誤選取文字或長按彈出選單 */
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* 畫布專用樣式：確保在 iPad Safari 畫圖時絕不滾動、縮放或彈出選單 */
+        #drawing-canvas {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* 自訂進度條樣式 (Timeline Slider) */
+        input[type="range"].timeline-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"].timeline-slider::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: #334155;
+        }
+        input[type="range"].timeline-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 3px solid #f8fafc;
+            margin-top: -6px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"].timeline-slider::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+
+        /* 畫圖模式啟動時的發光邊框效果 */
+        .draw-mode-active {
+            box-shadow: 0 0 0 3px #10b981, 0 0 24px rgba(16, 185, 129, 0.35);
+        }
+
+        /* 隱藏滾動條但保留橫向滑動功能（適合細螢幕工具列） */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-900 text-slate-100 font-sans selection:bg-emerald-500/30">
+
+    <!-- 頂部導覽列 & 影片來源輸入區 -->
+    <header id="main-header" class="bg-slate-800/90 backdrop-blur-md border-b border-slate-700/80 sticky top-0 z-30 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+            
+            <!-- 品牌標題 -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                        <!-- 足球圖示 SVG -->
+                        <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polygon points="12 7 16 10 14.5 15 9.5 15 8 10 12 7" fill="currentColor" opacity="0.25"></polygon>
+                            <path d="M12 2v5M12 15v7M2 12h6M16 12h6M4.93 4.93l3.54 3.54M15.54 15.54l3.53 3.53M19.07 4.93l-3.53 3.54M8.46 15.54l-3.53 3.53"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">足球戰術影片分析板</h1>
+                        <p class="text-xs text-emerald-400 font-medium">支援 iPad & Apple Pencil 戰術繪圖</p>
+                    </div>
+                </div>
+
+                <!-- 手機/平板大畫面模式快捷掣 -->
+                <button id="btn-cinema-mobile" onclick="toggleCinemaMode()" class="lg:hidden min-h-[40px] px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                    <span>大畫面</span>
+                </button>
+            </div>
+
+            <!-- 影片來源控制區：上載本地片 + YouTube 連結 -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 lg:max-w-2xl lg:justify-end">
+                <!-- 上載本地影片按鈕 -->
+                <label class="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-medium text-sm flex items-center justify-center gap-2 cursor-pointer transition shadow-md shadow-emerald-900/30 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    <span>上載影片</span>
+                    <input type="file" id="local-video-input" accept="video/*" class="hidden">
+                </label>
+
+                <!-- 分隔線 -->
+                <span class="hidden sm:inline text-slate-500 text-xs font-medium">或</span>
+
+                <!-- YouTube 連結輸入框 -->
+                <div class="flex items-center gap-1.5 flex-1">
+                    <div class="relative flex-1">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <svg class="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                        </div>
+                        <input type="url" id="youtube-url-input" placeholder="貼上 YouTube 連結 (例如 youtu.be/...)" 
+                            class="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 text-sm text-white placeholder-slate-400 outline-none transition">
+                    </div>
+                    <button id="btn-load-youtube" onclick="loadYouTubeFromInput()" 
+                        class="min-h-[44px] px-4 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-medium text-sm transition shrink-0 border border-slate-600">
+                        載入
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 提示訊息浮動條 (Toast Notification - 取代 alert) -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-3 w-[90%] max-w-md">
+        <div id="toast-box" class="px-4 py-3 rounded-xl shadow-2xl border flex items-center gap-3 text-sm font-medium backdrop-blur-md">
+            <span id="toast-icon" class="shrink-0"></span>
+            <span id="toast-message" class="leading-snug"></span>
+        </div>
+    </div>
+
+    <!-- 主工作區 -->
+    <main id="main-container" class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 py-4 flex flex-col gap-3.5 transition-all duration-300">
+
+        <!-- 戰術繪圖工具列 (放於影片上方，方便 iPad 隨時切換筆刷與開關畫圖模式) -->
+        <section class="bg-slate-800 rounded-2xl p-2.5 sm:p-3 border border-slate-700/80 shadow-xl flex flex-wrap items-center justify-between gap-2.5">
+            
+            <!-- 左側：畫圖模式總開關 + iPad 防誤觸開關 -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- 畫圖模式：開 / 關 -->
+                <button id="btn-toggle-draw" onclick="toggleDrawMode()" 
+                    class="min-h-[44px] px-4 rounded-xl font-bold text-sm flex items-center gap-2 transition active:scale-95 shadow-md bg-slate-700 text-slate-200 border border-slate-600 hover:bg-slate-600">
+                    <span id="draw-status-dot" class="w-3 h-3 rounded-full bg-slate-400"></span>
+                    <span id="draw-status-text">畫圖模式：關</span>
+                </button>
+
+                <!-- iPad 防誤觸 (只限 Apple Pencil) -->
+                <button id="btn-pencil-only" onclick="togglePencilOnly()" title="開啟後只接受 Apple Pencil 筆觸，手掌或手指碰到螢幕不會誤畫"
+                    class="min-h-[44px] px-3.5 rounded-xl font-medium text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95 bg-slate-900/70 text-slate-300 border border-slate-700 hover:border-slate-500">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                    <span>防誤觸 (只限 Pencil)</span>
+                    <span id="pencil-badge" class="px-1.5 py-0.5 text-[10px] rounded bg-slate-700 text-slate-400 font-bold">關</span>
+                </button>
+            </div>
+
+            <!-- 中間：繪圖工具選擇 (自由畫筆、實線箭咀、虛線箭咀、圓圈) -->
+            <div class="flex items-center gap-1.5 bg-slate-900/70 p-1 rounded-xl border border-slate-700/70 overflow-x-auto no-scrollbar">
+                <button onclick="selectTool('pen')" data-tool="pen" class="tool-btn min-h-[40px] px-3 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95 bg-emerald-600 text-white shadow">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                    <span>自由畫筆</span>
+                </button>
+                <button onclick="selectTool('arrow')" data-tool="arrow" class="tool-btn min-h-[40px] px-3 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95 text-slate-300 hover:bg-slate-800">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                    <span>實線箭咀</span>
+                </button>
+                <button onclick="selectTool('dashed-arrow')" data-tool="dashed-arrow" class="tool-btn min-h-[40px] px-3 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95 text-slate-300 hover:bg-slate-800">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke-dasharray="3 3" d="M3 12h16"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 8l4 4-4 4"></path></svg>
+                    <span>虛線箭咀</span>
+                </button>
+                <button onclick="selectTool('circle')" data-tool="circle" class="tool-btn min-h-[40px] px-3 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95 text-slate-300 hover:bg-slate-800">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="2"></circle></svg>
+                    <span>圓圈標記</span>
+                </button>
+            </div>
+
+            <!-- 右側：顏色、粗幼、返回上一步、清除全部 -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- 高對比戰術顏色 -->
+                <div class="flex items-center gap-1.5 bg-slate-900/70 px-2 py-1.5 rounded-xl border border-slate-700/70">
+                    <button onclick="selectColor('#facc15')" data-color="#facc15" class="color-btn w-7 h-7 rounded-full bg-[#facc15] ring-2 ring-white ring-offset-2 ring-offset-slate-900 transition active:scale-90" title="黃色"></button>
+                    <button onclick="selectColor('#ef4444')" data-color="#ef4444" class="color-btn w-7 h-7 rounded-full bg-[#ef4444] opacity-80 hover:opacity-100 transition active:scale-90" title="紅色"></button>
+                    <button onclick="selectColor('#ffffff')" data-color="#ffffff" class="color-btn w-7 h-7 rounded-full bg-[#ffffff] opacity-80 hover:opacity-100 transition active:scale-90" title="白色"></button>
+                    <button onclick="selectColor('#38bdf8')" data-color="#38bdf8" class="color-btn w-7 h-7 rounded-full bg-[#38bdf8] opacity-80 hover:opacity-100 transition active:scale-90" title="天藍色"></button>
+                    <button onclick="selectColor('#fb923c')" data-color="#fb923c" class="color-btn w-7 h-7 rounded-full bg-[#fb923c] opacity-80 hover:opacity-100 transition active:scale-90" title="橙色"></button>
+                    <button onclick="selectColor('#f472b6')" data-color="#f472b6" class="color-btn w-7 h-7 rounded-full bg-[#f472b6] opacity-80 hover:opacity-100 transition active:scale-90" title="螢光粉紅"></button>
+                </div>
+
+                <!-- 筆觸粗幼 -->
+                <div class="flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-700/70">
+                    <button onclick="selectWidth(0.0035, this)" class="width-btn min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">幼</button>
+                    <button onclick="selectWidth(0.006, this)" class="width-btn min-h-[36px] px-2.5 rounded-lg text-xs font-medium bg-slate-700 text-white transition">中</button>
+                    <button onclick="selectWidth(0.010, this)" class="width-btn min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">粗</button>
+                </div>
+
+                <!-- 返回上一步 & 清除筆跡 -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-undo" onclick="undoDrawing()" disabled
+                        class="min-h-[42px] px-3 rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
+                        <span>返回上一步</span>
+                    </button>
+                    <button id="btn-clear" onclick="clearAllDrawings()" disabled
+                        class="min-h-[42px] px-3 rounded-xl bg-rose-600/90 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        <span>清除筆跡</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 影片播放與透明畫布疊加舞台 (16:9 比例) -->
+        <section id="video-stage" class="relative w-full aspect-video bg-slate-950 rounded-2xl overflow-hidden border border-slate-700/80 shadow-2xl transition-all duration-300">
+            
+            <!-- 1. 空白預設狀態 (未載入影片時顯示球場線條與教學) -->
+            <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 bg-gradient-to-b from-slate-900 to-slate-950">
+                <!-- 淡色足球場背景線條 SVG -->
+                <svg class="absolute inset-0 w-full h-full opacity-10 pointer-events-none" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+                    <rect x="40" y="30" width="720" height="390" fill="none" stroke="#10b981" stroke-width="3"/>
+                    <line x1="400" y1="30" x2="400" y2="420" stroke="#10b981" stroke-width="3"/>
+                    <circle cx="400" cy="225" r="65" fill="none" stroke="#10b981" stroke-width="3"/>
+                    <circle cx="400" cy="225" r="5" fill="#10b981"/>
+                    <rect x="40" y="125" width="110" height="200" fill="none" stroke="#10b981" stroke-width="3"/>
+                    <rect x="650" y="125" width="110" height="200" fill="none" stroke="#10b981" stroke-width="3"/>
+                    <rect x="40" y="175" width="40" height="100" fill="none" stroke="#10b981" stroke-width="3"/>
+                    <rect x="720" y="175" width="40" height="100" fill="none" stroke="#10b981" stroke-width="3"/>
+                </svg>
+
+                <div class="relative z-10 max-w-md space-y-4">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-white">準備好分析比賽戰術未？</h2>
+                        <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">
+                            撳上方綠色 <span class="text-emerald-400 font-semibold">「上載影片」</span> 揀選 iPad/電腦入面嘅比賽片，或者直接貼上 <span class="text-red-400 font-semibold">YouTube 連結</span> 即可開始！
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-2 text-xs text-slate-300">
+                        <div class="bg-slate-800/70 border border-slate-700/60 rounded-xl p-2.5">
+                            <div class="text-emerald-400 font-bold mb-0.5">1. 播片暫停</div>
+                            <div class="text-slate-400">支援慢動作及逐秒微調</div>
+                        </div>
+                        <div class="bg-slate-800/70 border border-slate-700/60 rounded-xl p-2.5">
+                            <div class="text-emerald-400 font-bold mb-0.5">2. 開畫圖模式</div>
+                            <div class="text-slate-400">用 Apple Pencil 畫箭咀</div>
+                        </div>
+                        <div class="bg-slate-800/70 border border-slate-700/60 rounded-xl p-2.5">
+                            <div class="text-emerald-400 font-bold mb-0.5">3. 即時講解</div>
+                            <div class="text-slate-400">可隨時返回或清除</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 本地影片播放器 (必須加上 playsinline 與 webkit-playsinline 防止 iPad 自動全螢幕) -->
+            <video id="local-video" class="hidden absolute inset-0 w-full h-full object-contain bg-black" playsinline webkit-playsinline preload="metadata"></video>
+
+            <!-- 3. YouTube 播放器容器 -->
+            <div id="youtube-wrapper" class="hidden absolute inset-0 w-full h-full bg-black">
+                <div id="youtube-player" class="w-full h-full"></div>
+            </div>
+
+            <!-- 4. 透明戰術繪圖畫布 (永遠置於影片最上層) -->
+            <canvas id="drawing-canvas" class="absolute inset-0 w-full h-full z-20 pointer-events-none"></canvas>
+
+            <!-- 畫圖模式提示小標籤 (只在開啟畫圖模式時顯示) -->
+            <div id="draw-mode-indicator" class="hidden absolute top-3 left-3 z-30 pointer-events-none px-3 py-1 rounded-full bg-emerald-600/90 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 backdrop-blur-sm">
+                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                <span>畫圖模式開啟中 — 可直接在畫面繪畫</span>
+            </div>
+        </section>
+
+        <!-- 統一影片播放控制列 (同時控制本地影片及 YouTube 影片) -->
+        <section class="bg-slate-800 rounded-2xl p-3 sm:p-4 border border-slate-700/80 shadow-xl flex flex-col gap-3">
+            
+            <!-- 進度條與時間顯示 -->
+            <div class="flex items-center gap-3">
+                <span id="time-current" class="text-xs sm:text-sm font-mono font-semibold text-emerald-400 min-w-[48px] text-right">00:00</span>
+                <input type="range" id="timeline-slider" min="0" max="100" value="0" step="0.1" disabled
+                    class="timeline-slider flex-1 h-6 disabled:opacity-40">
+                <span id="time-duration" class="text-xs sm:text-sm font-mono font-medium text-slate-400 min-w-[48px]">00:00</span>
+            </div>
+
+            <!-- 播放按鈕群組 -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                
+                <!-- 左側：快退、逐秒、播放/暫停、快轉 -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button onclick="seekRelative(-5)" class="ctrl-btn min-h-[44px] px-3 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-100 text-xs sm:text-sm font-semibold transition flex items-center gap-1" title="倒帶 5 秒">
+                        <span>-5秒</span>
+                    </button>
+                    <button onclick="seekRelative(-1)" class="ctrl-btn min-h-[44px] px-2.5 rounded-xl bg-slate-700/70 hover:bg-slate-600 active:scale-95 text-slate-200 text-xs font-medium transition hidden sm:flex items-center" title="倒帶 1 秒">
+                        <span>-1秒</span>
+                    </button>
+
+                    <!-- 播放 / 暫停主按鈕 -->
+                    <button id="btn-play-pause" onclick="togglePlayPause()" class="min-h-[44px] min-w-[100px] px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-900/30">
+                        <svg id="icon-play" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        <svg id="icon-pause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        <span id="text-play-pause">播放</span>
+                    </button>
+
+                    <button onclick="seekRelative(1)" class="ctrl-btn min-h-[44px] px-2.5 rounded-xl bg-slate-700/70 hover:bg-slate-600 active:scale-95 text-slate-200 text-xs font-medium transition hidden sm:flex items-center" title="快轉 1 秒">
+                        <span>+1秒</span>
+                    </button>
+                    <button onclick="seekRelative(5)" class="ctrl-btn min-h-[44px] px-3 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-100 text-xs sm:text-sm font-semibold transition flex items-center gap-1" title="快轉 5 秒">
+                        <span>+5秒</span>
+                    </button>
+                </div>
+
+                <!-- 右側：播放速度、靜音、大畫面模式 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- 速度選擇 -->
+                    <div class="flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-700/70">
+                        <span class="text-xs text-slate-400 px-1.5 hidden md:inline">速度</span>
+                        <select id="speed-selector" onchange="setPlaybackSpeed(parseFloat(this.value))" 
+                            class="min-h-[36px] bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-lg px-2.5 py-1 outline-none border border-slate-600 focus:border-emerald-500 cursor-pointer">
+                            <option value="0.25">0.25x (超慢鏡)</option>
+                            <option value="0.5">0.5x (慢鏡)</option>
+                            <option value="0.75">0.75x</option>
+                            <option value="1" selected>1.0x (正常)</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2">2.0x (快播)</option>
+                        </select>
+                    </div>
+
+                    <!-- 靜音切換 -->
+                    <button id="btn-mute" onclick="toggleMute()" class="min-h-[44px] px-3.5 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition" title="靜音 / 取消靜音">
+                        <svg id="icon-vol-on" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                        <svg id="icon-vol-off" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.66
